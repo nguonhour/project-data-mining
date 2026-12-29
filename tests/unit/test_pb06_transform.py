@@ -6,7 +6,12 @@ import unittest
 
 from pyspark.sql import SparkSession, types as T
 
-from pipeline.transform.pb06_transform import batch_identity, transform
+from pipeline.transform.pb06_transform import (
+    batch_identity,
+    invalid_date_batch_identity,
+    transform,
+    verify_snapshot_partition_reconciliation,
+)
 
 SNAPSHOT = "a" * 64
 SCHEMA = T.StructType([
@@ -27,7 +32,7 @@ SCHEMA = T.StructType([
 ])
 
 
-def fixture_row(n, *, invoice="I100", code="P1", qty=2, price="3.2500", customer="123",
+def fixture_row(n, *, invoice="I100", code="10001", qty=2, price="3.2500", customer="123",
                 invoice_date=datetime(2009, 12, 1, 9)):
     return (
         f"{n:064x}", SNAPSHOT, "Year 2009-2010", n, invoice, code, "Widget", qty,
@@ -115,6 +120,48 @@ class PB06TransformTests(unittest.TestCase):
             {"DQ01_REQUIRED_IDENTIFIER", "DQ02_INVALID_TIMESTAMP"},
             {r.dq_reason for r in rejected.collect()},
         )
+
+    def test_dq11_accepts_alphanumeric_codes_without_modifying_values(self):
+        codes = ["85123A", "A123", "POST"]
+        accepted, rejected = transform(
+            self.frame([fixture_row(n, code=code) for n, code in enumerate(codes, 13)]),
+            "b" * 64, "attempt", SNAPSHOT,
+        )
+        rows = accepted.collect()
+        self.assertEqual(set(codes), {row.stock_code for row in rows})
+        self.assertTrue(all(row.record_status == "sale" and row.dq_reason == "" for row in rows))
+        self.assertEqual(0, rejected.count())
+
+    def test_dq11_flags_ambiguous_codes_and_leaves_disposition_to_validation(self):
+        accepted, rejected = transform(
+            self.frame([
+                fixture_row(16, code="BANK CHARGES"),
+                fixture_row(17, code="gift_0001_10", qty=None),
+            ]), "b" * 64, "attempt", SNAPSHOT,
+        )
+        sale, = accepted.collect()
+        invalid, = rejected.collect()
+        self.assertEqual("BANK CHARGES", sale.stock_code)
+        self.assertEqual("sale", sale.record_status)
+        self.assertEqual("DQ11_PRODUCT_CODE_REVIEW", sale.dq_reason)
+        self.assertEqual("gift_0001_10", invalid.stock_code)
+        self.assertEqual(
+            {"DQ03_INVALID_NUMERIC", "DQ11_PRODUCT_CODE_REVIEW"}, set(invalid.dq_reason.split(","))
+        )
+
+    def test_dq12_snapshot_partition_reconciliation_and_invalid_date_identity(self):
+        manifest = {
+            "source_row_count": 8,
+            "dated_partitions": {"2009-12-01": 7},
+            "invalid_date_row_count": 1,
+        }
+        counts = verify_snapshot_partition_reconciliation(manifest)
+        self.assertEqual(8, counts["partitioned_row_count"])
+        self.assertEqual(1, counts["invalid_date_row_count"])
+        self.assertEqual(invalid_date_batch_identity(SNAPSHOT), invalid_date_batch_identity(SNAPSHOT))
+        manifest["source_row_count"] = 9
+        with self.assertRaisesRegex(ValueError, "DQ12"):
+            verify_snapshot_partition_reconciliation(manifest)
 
     def test_empty_batch_and_deterministic_batch_identity(self):
         empty = self.frame([])

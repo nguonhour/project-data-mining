@@ -23,7 +23,8 @@ from pyspark.sql import functions as F
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
-RULE_VERSION = "pb06-v1.0.0"
+RULE_VERSION = "pb06-v1.2.0"
+DQ11_REVIEW = "DQ11_PRODUCT_CODE_REVIEW"
 SNAPSHOT_ID = "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980"
 SOURCE_ROOT = Path("data/staged") / SNAPSHOT_ID
 PARTITION_ROOT = SOURCE_ROOT / "event_partitions"
@@ -51,6 +52,41 @@ def batch_identity(snapshot_id: str, day: date) -> tuple[str, str, str]:
     end = datetime.combine(day + timedelta(days=1), datetime.min.time()).isoformat()
     payload = json.dumps([snapshot_id, start, end], separators=(",", ":")).encode()
     return hashlib.sha256(payload).hexdigest(), start, end
+
+
+def invalid_date_batch_identity(snapshot_id: str) -> str:
+    payload = json.dumps([snapshot_id, "invalid_date"], separators=(",", ":")).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def verify_snapshot_partition_reconciliation(manifest: dict) -> dict:
+    dated_rows = sum(int(rows) for rows in manifest["dated_partitions"].values())
+    invalid_rows = int(manifest["invalid_date_row_count"])
+    partitioned_rows = dated_rows + invalid_rows
+    if partitioned_rows != int(manifest["source_row_count"]):
+        raise ValueError("DQ12 PB05 snapshot partitions do not reconcile to source row count")
+    return {
+        "source_row_count": int(manifest["source_row_count"]),
+        "dated_partition_row_count": dated_rows,
+        "invalid_date_row_count": invalid_rows,
+        "partitioned_row_count": partitioned_rows,
+    }
+
+
+def verify_invalid_date_files(manifest: dict) -> tuple[list[dict], list[Path]]:
+    entries = [entry for entry in manifest["files"] if entry["event_date"] is None]
+    paths = [PARTITION_ROOT / entry["path"] for entry in entries]
+    actual = sorted((PARTITION_ROOT / "invalid_date").glob("*.parquet"))
+    expected = int(manifest["invalid_date_row_count"])
+    if sorted(paths) != actual or sum(entry["row_count"] for entry in entries) != expected:
+        raise ValueError("Invalid-date files/count differ from PB05 partition manifest")
+    for path, entry in zip(paths, entries):
+        if path.stat().st_size != entry["file_size_bytes"]:
+            raise ValueError(f"Invalid-date file size differs from PB05 manifest: {path}")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                raise ValueError(f"Invalid-date file checksum differs from PB05 manifest: {path}")
+    return entries, paths
 
 
 def verify_day_files(day: date, manifest: dict, expected_rows: int) -> list[Path]:
@@ -89,6 +125,21 @@ def input_for_day(spark: SparkSession, day: date, paths: list[Path], expected_ro
     return source
 
 
+def input_for_invalid_dates(spark: SparkSession, paths: list[Path], expected_rows: int) -> DataFrame:
+    if expected_rows:
+        source = spark.read.parquet(*[str(path) for path in paths])
+    else:
+        metadata_file = next(PARTITION_ROOT.glob("event_date=*/part-*.parquet"))
+        source = spark.read.parquet(str(metadata_file)).limit(0)
+    missing = sorted(set(SOURCE_COLUMNS) - set(source.columns))
+    if missing:
+        raise ValueError(f"Unexpected invalid-date schema, missing columns: {missing}")
+    source = source.select(*SOURCE_COLUMNS).withColumn("event_date", F.to_date("invoice_date"))
+    if expected_rows and source.filter(F.col("invoice_date").isNotNull()).limit(1).count():
+        raise ValueError("Invalid-date partition contains a valid timestamp")
+    return source
+
+
 def transform(source: DataFrame, batch_id: str, attempt_id: str, snapshot_id: str) -> tuple[DataFrame, DataFrame]:
     """Apply DOC-02/DOC-04/DOC-05 rules without dropping source rows."""
     w = Window.partitionBy(*BUSINESS_COLUMNS)
@@ -115,6 +166,11 @@ def transform(source: DataFrame, batch_id: str, attempt_id: str, snapshot_id: st
     cancel_sign_bad = F.col("is_cancellation") & ~(
         (F.col("quantity") < 0) & (F.col("unit_price") > F.lit(0))
     )
+    # Reuse PB04's review signal without inferring validity or product category.
+    code_review = F.when(
+        F.col("stock_code").rlike(r"[^\p{L}\p{N}]") & (F.length(F.trim("stock_code")) > 0),
+        F.lit(DQ11_REVIEW),
+    )
 
     reason = F.concat_ws(
         ",",
@@ -126,7 +182,8 @@ def transform(source: DataFrame, batch_id: str, attempt_id: str, snapshot_id: st
     )
     typed = prepared.withColumn("quarantine_reason", reason)
     quarantined = typed.filter(F.length("quarantine_reason") > 0).select(
-        *SOURCE_COLUMNS, "event_date", F.col("quarantine_reason").alias("dq_reason")
+        *SOURCE_COLUMNS, "event_date",
+        F.concat_ws(",", F.col("quarantine_reason"), code_review).alias("dq_reason"),
     )
 
     status = (
@@ -137,6 +194,7 @@ def transform(source: DataFrame, batch_id: str, attempt_id: str, snapshot_id: st
     )
     dq_reason = F.concat_ws(
         ",",
+        code_review,
         F.when((F.col("duplicate_frequency") > 1), F.lit("DQ09_POTENTIAL_DUPLICATE")),
         F.when(
             ~F.col("is_cancellation") & ((F.col("quantity") < 0) | (F.col("unit_price") < F.lit(0))),
@@ -173,18 +231,27 @@ def file_records(directory: Path) -> list[dict]:
     return records
 
 
-def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | None = None) -> dict:
+def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | None = None) -> dict:
     manifest = json.loads((PARTITION_ROOT / "partition_manifest.json").read_text())
     with (PARTITION_ROOT / "partition_manifest.json").open("rb") as stream:
         partition_manifest_hash = hashlib.file_digest(stream, "sha256").hexdigest()
     if manifest["snapshot_id"] != SNAPSHOT_ID:
         raise ValueError("Partition manifest snapshot does not match PB04 snapshot")
-    expected = int(manifest["dated_partitions"].get(day.isoformat(), 0))
-    input_entries = [entry for entry in manifest["files"] if entry["event_date"] == day.isoformat()]
-    input_paths = verify_day_files(day, manifest, expected)
+    snapshot_reconciliation = verify_snapshot_partition_reconciliation(manifest)
+    if day is None:
+        input_entries, input_paths = verify_invalid_date_files(manifest)
+        expected = snapshot_reconciliation["invalid_date_row_count"]
+        batch_id = invalid_date_batch_identity(SNAPSHOT_ID)
+        start = end = None
+        source_partition = "invalid_date"
+    else:
+        expected = int(manifest["dated_partitions"].get(day.isoformat(), 0))
+        input_entries = [entry for entry in manifest["files"] if entry["event_date"] == day.isoformat()]
+        input_paths = verify_day_files(day, manifest, expected)
+        batch_id, start, end = batch_identity(SNAPSHOT_ID, day)
+        source_partition = f"event_date={day.isoformat()}"
     if expected_empty is True and expected != 0:
-        raise ValueError(f"Requested empty batch but {day} contains {expected} rows")
-    batch_id, start, end = batch_identity(SNAPSHOT_ID, day)
+        raise ValueError(f"Requested empty partition but {source_partition} contains {expected} rows")
     attempt_id = str(uuid4())
     destination = output_root / batch_id / attempt_id
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +269,10 @@ def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | N
     )
     spark.sparkContext.setLogLevel("WARN")
     try:
-        source = input_for_day(spark, day, input_paths, expected).cache()
+        if day is None:
+            source = input_for_invalid_dates(spark, input_paths, expected).cache()
+        else:
+            source = input_for_day(spark, day, input_paths, expected).cache()
         actual_input = source.count()
         if actual_input != expected:
             raise ValueError(f"Partition count mismatch: manifest={expected}, Spark={actual_input}")
@@ -227,8 +297,20 @@ def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | N
         reasons = Counter()
         for row in quarantined.select("dq_reason").collect():
             reasons.update(row["dq_reason"].split(","))
+        quarantined_candidates = reasons.pop(DQ11_REVIEW, 0)
+        accepted_reasons = Counter()
+        for row in accepted.select("dq_reason").collect():
+            if row["dq_reason"]:
+                accepted_reasons.update(row["dq_reason"].split(","))
         duplicate_rows = accepted.filter(F.col("duplicate_frequency") > 1).count()
         signed_amount = accepted.agg(F.sum("sales_amount").alias("amount")).first()["amount"]
+        candidate_codes = [
+            {"stock_code": row["stock_code"], "row_count": row["count"]}
+            for row in accepted.select("stock_code", "dq_reason")
+            .unionByName(quarantined.select("stock_code", "dq_reason"))
+            .filter(F.array_contains(F.split("dq_reason", ","), DQ11_REVIEW))
+            .groupBy("stock_code").count().orderBy("stock_code").collect()
+        ]
         dq_report = {
             "rule_version": RULE_VERSION,
             "batch_id": batch_id,
@@ -239,11 +321,21 @@ def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | N
             "reconciled": actual_input == accepted_count + quarantine_count,
             "accepted_by_record_status": counts_by_status,
             "quarantine_reason_counts": dict(sorted(reasons.items())),
+            "accepted_flag_counts": dict(sorted(accepted_reasons.items())),
             "potential_duplicate_rows_retained": duplicate_rows,
             "signed_sales_amount": str(signed_amount or 0),
             "amount_currency": "GBP",
             "missing_customer_rows_retained": accepted.filter(F.col("customer_id").isNull()).count(),
-            "dq11_product_code_classification": "deferred; no approved code list",
+            "dq11_product_code_review": {
+                "candidate_rows": sum(code["row_count"] for code in candidate_codes),
+                "candidate_rows_accepted": accepted_reasons.get(DQ11_REVIEW, 0),
+                "candidate_rows_quarantined_by_other_rules": quarantined_candidates,
+                "candidate_distinct_codes": len(candidate_codes),
+                "candidate_code_counts": candidate_codes,
+                "screen": "nonblank stock_code contains a character other than a Unicode letter or number",
+                "handling": "review flag only; disposition follows other rules; unresolved candidates require exclusion from merchandise metrics",
+            },
+            "snapshot_partition_reconciliation": snapshot_reconciliation,
         }
         (destination / "dq_report.json").write_text(json.dumps(dq_report, indent=2) + "\n")
         elapsed = round(perf_counter() - started, 3)
@@ -255,7 +347,7 @@ def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | N
             "rule_version": RULE_VERSION,
             "window_start_inclusive": start,
             "window_end_exclusive": end,
-            "source_partition": f"event_date={day.isoformat()}",
+            "source_partition": source_partition,
             "source_partition_manifest_sha256": partition_manifest_hash,
             "verified_input_files": [
                 {
@@ -287,10 +379,11 @@ def run(day: date, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("day", type=date.fromisoformat, help="Historical event date YYYY-MM-DD")
+    parser.add_argument("partition", help="Historical event date YYYY-MM-DD or invalid_date")
     parser.add_argument("--require-empty", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(run(args.day, expected_empty=True if args.require_empty else None), indent=2))
+    selected_day = None if args.partition == "invalid_date" else date.fromisoformat(args.partition)
+    print(json.dumps(run(selected_day, expected_empty=True if args.require_empty else None), indent=2))
 
 
 if __name__ == "__main__":
