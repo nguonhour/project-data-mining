@@ -9,6 +9,7 @@
 
 # Python environments and caches
 .venv/
+.venv-pb06/
 venv/
 env/
 __pycache__/
