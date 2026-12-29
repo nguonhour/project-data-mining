@@ -1,0 +1,52 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Editors and operating system
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs, temporary files, and generated outputs
+*.log
+*.tmp
+*.temp
+.tmp/
+tmp/
+.cache/
+
+# Data files are local/generated; retain directory placeholders
+/data/raw/*
+!/data/raw/.gitkeep
+/data/staged/*
+!/data/staged/.gitkeep
+/data/attempts/*
+!/data/attempts/.gitkeep
+/data/profiles/*
+!/data/profiles/.gitkeep
+/data/clean/*
+!/data/clean/.gitkeep
+/data/quarantine/*
+!/data/quarantine/.gitkeep
