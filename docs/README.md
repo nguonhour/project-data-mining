@@ -7,7 +7,7 @@ The ten original PDFs and the DOC-05 companion SQL are preserved in `docs/plan/`
 | ID | Document | Focus |
 | --- | --- | --- |
 | DOC-01 | `RetailInsight_DOC-01_Project_Charter_V1.0.pdf` | Project purpose, scope, stakeholders, and constraints |
-| DOC-02 | `RetailInsight_DOC-02_Dataset_Analysis_V1.0.pdf` | Dataset context and profiling plan; actual profiling remains pending |
+| DOC-02 | `RetailInsight_DOC-02_Dataset_Analysis_V1.0.pdf` | Dataset context and profiling plan; measured results are recorded in `sprints/sprint-01/pb04-dataset-profiling.md` |
 | DOC-03 | `RetailInsight_DOC-03_Requirements_Feature_Catalogue_V1.0.pdf` | Functional and non-functional requirements |
 | DOC-04 | `RetailInsight_DOC-04_Data_Pipeline_Design_V1.0.pdf` | Acquisition, staging, Airflow/PySpark batch flow, attempt artifacts, quality and recovery |
 | DOC-05 | `RetailInsight_DOC-05_Data_Warehouse_Design_V1.0.pdf` | PostgreSQL star schema, control tables, loading and analytics |
@@ -22,9 +22,9 @@ DOC-04 through DOC-07 are the primary implementation references. Resolve conflic
 
 ## Working records
 
-- `sprints/sprint-01/` — planning, backlog, daily log, review, and retrospective templates. Items are unstarted until evidence is recorded.
+- `sprints/sprint-01/` — planning, backlog, daily log, review, and retrospective templates. Sprint records distinguish planned, accepted, and review-ready work with evidence links.
 - `decisions/` — architecture and scope decisions (none recorded yet).
-- `evidence/` — links or copies of actual run, profile, and test evidence (none recorded yet).
+- `evidence/` — links or copies of run and test artifacts when needed; PB02–PB04 evidence is recorded under `sprints/sprint-01/`.
 
 ## Artifact contract
 

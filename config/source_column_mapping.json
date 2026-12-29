@@ -1,0 +1,26 @@
+{
+  "mapping_version": "1.0",
+  "dataset": "UCI Online Retail II",
+  "verified_snapshot_id": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+  "verified_headers_in_order": [
+    "Invoice",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "Price",
+    "Customer ID",
+    "Country"
+  ],
+  "fields": [
+    {"source_header": "Invoice", "canonical_name": "invoice_no", "logical_type": "string", "nullable": false},
+    {"source_header": "StockCode", "canonical_name": "stock_code", "logical_type": "string", "nullable": false},
+    {"source_header": "Description", "canonical_name": "description", "logical_type": "string", "nullable": true},
+    {"source_header": "Quantity", "canonical_name": "quantity", "logical_type": "int64", "nullable": true, "raw_value_preserved": true},
+    {"source_header": "InvoiceDate", "canonical_name": "invoice_date", "logical_type": "timestamp[ms]", "nullable": true, "raw_value_preserved": true},
+    {"source_header": "Price", "canonical_name": "unit_price", "logical_type": "decimal128(18, 4)", "nullable": true, "raw_value_preserved": true},
+    {"source_header": "Customer ID", "canonical_name": "customer_id", "logical_type": "string", "nullable": true},
+    {"source_header": "Country", "canonical_name": "country", "logical_type": "string", "nullable": true}
+  ],
+  "preservation": "source_values_json stores every original cell value in each non-empty source row; conversion does not filter, clean, or classify records."
+}

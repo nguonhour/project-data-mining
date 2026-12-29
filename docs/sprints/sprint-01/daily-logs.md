@@ -23,3 +23,8 @@ Add one dated entry per working day. Record observed work and evidence, not plan
 - Inspected both workbook sheets: 525,461 and 541,910 data rows (1,067,371 total), with actual source headers recorded in `source_manifest.json`; independent inspection matched the manifest.
 - Repeated registration with the stored workbook returned `created: false`; file hash, size, mtime, and inode did not change. Raw workbook and manifest are gitignored.
 - Evidence: [PB03 dataset acquisition](pb03-dataset-acquisition.md). PB03 is ready for Product Owner review; profiling and duplicate analysis remain pending for PB04.
+
+- Reused the PB03 snapshot and installed/pinned PyArrow 27.0.0. Converted both sheets once into snapshot-scoped Parquet, preserving all 1,067,371 source rows, raw source values, worksheet/source row lineage, and deterministic row IDs.
+- Profiled only Parquet: 13 columns, 243,007 missing customer IDs, 4,382 missing descriptions, 32,907 potential exact business-field duplicate groups, 19,494 C-prefixed lines, and no parse-invalid quantity/price/timestamp values. DQ12 source/Parquet count and row-ID uniqueness passed.
+- Repeated conversion returned `created: false`; the verified Parquet artifacts were reused. Two PB04 fixture tests passed.
+- Evidence: [PB04 dataset profiling](pb04-dataset-profiling.md). PB04 is ready for Product Owner review; no rows were cleaned or removed.
