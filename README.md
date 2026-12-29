@@ -2,6 +2,10 @@
 
 RetailInsight is a data engineering and analytics mini-project for historical retail transactions. This repository contains the approved project structure and an initialized local Python environment for Sprint 1 dataset acquisition and profiling. The full pipeline, warehouse runtime, API, dashboard, and deployment services are not implemented yet.
 
+## Project baseline
+
+Retail Sales Analytics and Demand Forecasting Using a Data Warehouse and Automated ETL Pipeline is a Team 15 project for Data Engineering and Management at ITC, GIC, with lecturer NGIN Kimlong. See the [V1.1 project baseline](docs/baseline/README.md) for the approved planning documents and V1.2 management revisions. Team 15 plans four one-week sprints with 25 person-hours per week. PB02–PB04 are accepted (18 of 25 Sprint 1 points).
+
 ## Approved architecture
 
 - Apache Airflow orchestrates historical batch windows.
@@ -63,4 +67,4 @@ The repository does not yet include a runnable Compose stack. No PostgreSQL serv
 
 ## Current status
 
-The local Python environment supports dataset acquisition and profiling. The UCI workbook is registered and PB04 profiling evidence is prepared for review. Full ETL implementation, warehouse loading, service setup, and integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
+The local Python environment supports dataset acquisition and profiling. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling. Full ETL implementation, warehouse loading, service setup, and integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.

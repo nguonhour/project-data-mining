@@ -1,6 +1,7 @@
 # PB04 — Dataset profiling and data quality analysis
 
-**Status:** Ready for Product Owner review  
+**Status:** Accepted by the Product Owner, as confirmed in the V1.2 finalization request
+
 **Verification date:** 2026-12-29  
 **Branch:** `feature/pb04-profiling`  
 **Python:** `.venv`, Python 3.12.12; PyArrow 27.0.0
@@ -15,7 +16,7 @@ The converter read the workbook once in openpyxl read-only mode and streamed row
 
 ## Verified source-column mapping
 
-The machine-readable mapping is [`config/source_column_mapping.json`](../../config/source_column_mapping.json). The verified header mapping is:
+The machine-readable mapping is [`config/source_column_mapping.json`](../../../config/source_column_mapping.json). The verified header mapping is:
 
 | Workbook header | Canonical field | Parquet type | Missing source values |
 |---|---|---|---:|
