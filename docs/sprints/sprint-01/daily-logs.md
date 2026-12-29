@@ -18,3 +18,8 @@ Add one dated entry per working day. Record observed work and evidence, not plan
 - Verified Docker Desktop daemon architecture `aarch64` and ran an ARM64 Alpine container successfully.
 - Evidence: [PB02 environment verification](pb02-environment-verification.md).
 - Blockers: none for PB02 local development foundation. Full application/service installation remains out of PB02 scope.
+
+- Acquired the official UCI Online Retail II workbook and registered SHA-256 snapshot `bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980`; measured 45,622,278 bytes.
+- Inspected both workbook sheets: 525,461 and 541,910 data rows (1,067,371 total), with actual source headers recorded in `source_manifest.json`; independent inspection matched the manifest.
+- Repeated registration with the stored workbook returned `created: false`; file hash, size, mtime, and inode did not change. Raw workbook and manifest are gitignored.
+- Evidence: [PB03 dataset acquisition](pb03-dataset-acquisition.md). PB03 is ready for Product Owner review; profiling and duplicate analysis remain pending for PB04.
