@@ -86,7 +86,9 @@ SELECT
     COUNT(DISTINCT customer_key) FILTER (WHERE dq11_review_status = 'clear' AND record_status = 'sale' AND customer_key <> 0)::bigint
         AS identified_customers,
     COUNT(DISTINCT invoice_no) FILTER (WHERE dq11_review_status = 'clear' AND record_status = 'cancellation')::bigint
-        AS cancellation_invoices
+        AS cancellation_invoices,
+    COUNT(*) FILTER (WHERE dq11_review_status = 'clear' AND record_status = 'sale' AND customer_key = 0)::bigint
+        AS unknown_customer_sale_lines
 FROM scoped
 """
     return QueryContract("summary", sql, _validate_scope(start_date, end_date_exclusive, stock_codes, country_names))
