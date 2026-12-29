@@ -1,0 +1,16 @@
+.git
+.venv
+.venv-*/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/.env
+data/raw/
+data/staged/
+data/attempts/
+data/profiles/
+node_modules/
+dist/
+!web/frontend/dist/
+!web/frontend/dist/**
+build/

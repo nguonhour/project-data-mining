@@ -1,0 +1,39 @@
+name: retailinsight-pb11
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: web/backend/Dockerfile
+    env_file:
+      - .env
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks: [warehouse]
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infra/backend/gateway.Dockerfile
+    image: retailinsight-pb11-gateway
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks: [warehouse]
+
+networks:
+  warehouse:
+    external: true
+    name: retailinsight-pb08_default
