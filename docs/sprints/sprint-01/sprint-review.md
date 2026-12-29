@@ -5,17 +5,17 @@
 
 ## Sprint goal outcome
 
-Pending review. Summarize delivered scope with evidence links; identify incomplete or deferred work without claiming unverified results.
+PB02, PB03 and PB04 are accepted. Accepted progress is 18 of 25 points (72%). PB01 remains open for deadline confirmation. PB05 is pending implementation. The sprint review date and attendees remain unconfirmed.
 
 ## Backlog outcomes
 
 | Item | Accepted / not accepted / deferred | Evidence or reason |
 | --- | --- | --- |
-| PB01 | Pending | |
-| PB02 | Pending | |
-| PB03 | Pending | |
-| PB04 | Pending | |
-| PB05 | Pending | |
+| PB01 | Open | [Evidence](pb01-baseline-review.md) |
+| PB02 | Accepted | [Evidence](pb02-environment-verification.md) |
+| PB03 | Accepted | [Evidence](pb03-dataset-acquisition.md) |
+| PB04 | Accepted by Product Owner | [Evidence](pb04-dataset-profiling.md) |
+| PB05 | Pending implementation | [Readiness checklist](pb05-readiness.md) |
 
 ## Demonstration and decisions
 

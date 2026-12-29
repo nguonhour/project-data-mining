@@ -28,3 +28,14 @@ Add one dated entry per working day. Record observed work and evidence, not plan
 - Profiled only Parquet: 13 columns, 243,007 missing customer IDs, 4,382 missing descriptions, 32,907 potential exact business-field duplicate groups, 19,494 C-prefixed lines, and no parse-invalid quantity/price/timestamp values. DQ12 source/Parquet count and row-ID uniqueness passed.
 - Repeated conversion returned `created: false`; the verified Parquet artifacts were reused. Two PB04 fixture tests passed.
 - Evidence: [PB04 dataset profiling](pb04-dataset-profiling.md). PB04 is ready for Product Owner review; no rows were cleaned or removed.
+
+### Baseline revision
+
+- Recorded the owner-confirmed planning approval and Team 15 membership and publication consent.
+- Reviewed PB01 against DOC-07. Deadline, sprint capacity and individual responsibilities remain open. See [PB01 review](pb01-baseline-review.md).
+- PB02 and PB03 remain accepted. PB04 awaits Product Owner acceptance. PB05 is pending implementation.
+
+### V1.2 management revision
+
+- Recorded Product Owner acceptance of V1.1 and PB04, confirmed responsibilities and the four-week capacity plan.
+- Recorded 18 of 25 accepted Sprint 1 points (72%). PB01 remains open for deadline confirmation. PB05 remains pending.

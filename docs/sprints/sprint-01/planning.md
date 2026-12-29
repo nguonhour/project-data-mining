@@ -1,6 +1,6 @@
 # Sprint 1 planning
 
-**Status:** Template; planning and delivery are not yet evidenced.
+**Status** — Approved planning baseline. See [current acceptance evidence](backlog.md).
 
 ## Goal
 
@@ -8,11 +8,11 @@ Establish a reviewed plan, reproducible environment, actual source manifest, and
 
 ## Planning details
 
-- Sprint dates and duration: TBD by the team
-- Team capacity and confirmed roles: TBD
-- Scope/lecturer decisions: TBD; link decision records in `docs/decisions/`
-- Sprint estimate: provisional DOC-07 baseline is 25 story points across PB01–PB05; re-estimate with the team
-- Dependencies/blockers: source availability and confirmed scope; document actual blockers
+- Sprint duration is one week. Calendar dates remain open.
+- Team capacity is 25 person-hours per week. See the [capacity plan](../../baseline/capacity-and-roadmap.md) and [team responsibility matrix](../../baseline/team-register.md).
+- Scope and planning approval recorded in the [baseline](../../baseline/README.md)
+- The approved DOC-07 estimate is 25 story points across PB01–PB05.
+- The calendar start and official submission deadline remain open.
 
 ## Exit evidence
 
