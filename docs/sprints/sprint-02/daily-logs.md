@@ -53,3 +53,25 @@ Record each actual working date, completed work and linked evidence, current wor
   correction in migration 002. [Acceptance record](acceptance-criteria.md)
 - Accepted progress reached 13 of 29 Sprint 2 points and 38 of 93 core project
   points. The PB07 branch awaits commit and merge.
+
+## PB08 publication — 2026-12-29
+
+- Started from the PB07 acceptance merge at `ec1814a`. Both warehouse
+  migrations applied to the isolated PB08 database.
+- The two integration test methods passed. The fixture demonstrated rollback,
+  a new attempt retry, DQ11 eligibility, an out-of-order rejection, and an
+  empty contiguous window.
+- Published only December 1, 2009. Staging and facts each matched all 3,223
+  expected rows and GBP 53,173.0300 signed. The checkpoint reached December 2
+  and stayed there on duplicate publication. [PB08 execution evidence](pb08-execution.md)
+- PB08 awaits Product Owner review. Accepted progress remains 13 of 29 Sprint
+  2 points and 38 of 93 core project points.
+
+## PB08 formal acceptance
+
+- The Product Owner formally accepted PB08 for 8 story points. The decision
+  covers the verified historical batch, exact reconciliation, duplicate
+  prevention, rollback, retry, and checkpoint behavior.
+  [Execution evidence](pb08-execution.md)
+- Accepted progress reached 21 of 29 Sprint 2 points and 46 of 93 core
+  project points. The PB08 branch awaits commit and merge.

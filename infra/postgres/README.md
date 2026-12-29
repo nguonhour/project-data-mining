@@ -82,3 +82,52 @@ and empty strings distinctly, and carry the verified manifest's
 means unresolved. A null reason or an unrecognized rule version means unknown
 unless a flag is present. The reviewed `pb06-v1.2.0` contract uses a non-null
 reason with no DQ11 token to indicate clear for this screen.
+
+## Publish one verified daily attempt (PB08)
+
+Use the existing Python environment with PyArrow and a dedicated Compose
+project. Set the expected manifest SHA-256 from verified evidence. The example
+uses the accepted December 1 artifact and the exact digest observed for it.
+Paths are relative to the repository root.
+
+```bash
+export PB07_PROJECT=retailinsight-pb08
+bash infra/postgres/db.sh up
+bash infra/postgres/db.sh migrate
+
+snapshot=bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980
+batch=7219634dfbd662224fb724663cffa925aa79141b10ec030ba61b9b9075776408
+attempt=233c3da9-90df-4e1a-8825-620a0f132132
+manifest="data/attempts/$batch/$attempt/output_manifest.json"
+.venv/bin/python -m pipeline.load.publish publish "$manifest" \
+  --manifest-sha256 4ce9c9cbff47cf99b3b0480d404380b239fab0215fbe546123a53410603ba50d \
+  --source-manifest "data/raw/$snapshot/source_manifest.json" \
+  --partition-manifest "data/staged/$snapshot/event_partitions/partition_manifest.json" \
+  --run-id pb08-dec01-local
+```
+
+Use `init` instead of `publish` and omit `--run-id` to validate the artifact
+and register the snapshot and initial checkpoint without publishing. The
+loader seeds the current day’s date dimension during publication. Repeating
+the publish command for the identical committed artifact reports
+`already_committed`. A failed publication rolls back and records the failed
+attempt where the window still owns the checkpoint. Inspect
+`retail_control.etl_attempt` and `retail_control.replay_checkpoint` before
+retrying. A failed attempt requires a new verified PB06 attempt for the same
+window and a new run ID. If the outcome is uncertain after losing the client
+connection, first resubmit the identical artifact to distinguish a committed
+attempt from a rollback. Never move the checkpoint manually to skip a window.
+
+To test publication without modifying the historical warehouse, use a
+fresh fixture project with a suffix of your choice.
+
+```bash
+export PB07_PROJECT=retailinsight-pb08-test-local
+bash infra/postgres/db.sh up
+bash infra/postgres/db.sh migrate
+.venv/bin/python -m unittest discover -s tests/integration -p 'test_pb08_publication.py' -v
+bash infra/postgres/db.sh down
+unset PB07_PROJECT
+```
+
+[PB08 measured execution and recovery evidence](../../docs/sprints/sprint-02/pb08-execution.md)

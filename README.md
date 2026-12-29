@@ -115,10 +115,20 @@ environment uses a named volume and has no published host port.
 [Setup and integration tests](infra/postgres/README.md) ·
 [PB07 execution evidence](docs/sprints/sprint-02/pb07-execution.md)
 
+## Transactional publication (PB08)
+
+Publish one verified PB06 daily attempt into an isolated PostgreSQL warehouse.
+The loader checks artifact integrity and row lineage, reconciles staging to
+facts, and commits publication with the replay checkpoint.
+[Setup and publication instructions](infra/postgres/README.md#publish-one-verified-daily-attempt-pb08) ·
+[PB08 execution evidence](docs/sprints/sprint-02/pb08-execution.md)
+
 ## Current status
 
 The Product Owner has accepted PB04 conversion and profiling, PB05 local
 replay, and PB06 rule version `pb06-v1.2.0`, which is merged into `main`.
 The Product Owner has accepted PB07, including the DQ11 correction in
 migration 002.
+The Product Owner has accepted PB08 based on the verified December 1, 2009
+publication and recovery fixtures.
 [Documentation index](docs/README.md)
