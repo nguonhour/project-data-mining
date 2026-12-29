@@ -1,0 +1,3 @@
+# Isolated PB06 runtime; use Python 3.12 and the system Java 21 JDK.
+pyspark==4.0.3
+py4j==0.10.9.9

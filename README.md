@@ -63,7 +63,7 @@ docker run --rm --platform linux/arm64 alpine:3.21 uname -m
 
 For the registered workbook, `pipeline/source/convert_workbook.py` writes immutable snapshot-scoped Parquet artifacts and `pipeline/source/profile_parquet.py` profiles those artifacts without rescanning Excel. The detailed PB04 evidence is in `docs/sprints/sprint-01/pb04-dataset-profiling.md`.
 
-The repository does not yet include a runnable Compose stack. No PostgreSQL service, Airflow, PySpark, FastAPI, Vue application, or scikit-learn application has been installed or initialized. Check [the PB02 environment evidence](docs/sprints/sprint-01/pb02-environment-verification.md) for the compatibility findings and exact observations.
+The repository does not yet include a runnable Compose stack. PostgreSQL publication, Airflow, FastAPI, Vue, and scikit-learn applications have not been initialized. Check [the PB02 environment evidence](docs/sprints/sprint-01/pb02-environment-verification.md) for the original compatibility observations.
 
 ## Historical replay simulation (PB05)
 
@@ -81,6 +81,29 @@ state="data/attempts/$snapshot/replay-local.sqlite"
 
 Use a fresh local state file to start from the first historical day. To simulate a failure on the next window, run `step` with a fresh `--run-id` and `--fail "fixture failure"`, then retry with another run ID. A local checkpoint stores simulation progress only. See the [PB05 results](docs/sprints/sprint-01/pb05-batch-replay.md) and [planned Airflow cadence](config/replay_schedule.json).
 
+## PySpark transformation (PB06)
+
+PB06 uses an isolated Python 3.12 environment with Apache PySpark 4.0.3 and
+Java 21. Set up the pinned runtime and execute the fixture checks with:
+
+```bash
+python3.12 -m venv .venv-pb06
+.venv-pb06/bin/python -m pip install -r requirements-pb06.txt
+.venv-pb06/bin/python -m unittest discover -s tests/unit -p 'test_pb06_transform.py'
+```
+
+Transform a populated historical partition or a verified empty date:
+
+```bash
+.venv-pb06/bin/python -m pipeline.transform.pb06_transform 2009-12-01
+.venv-pb06/bin/python -m pipeline.transform.pb06_transform 2009-12-12 --require-empty
+```
+
+Each run creates `clean.parquet`, `quarantine.parquet`, `dq_report.json`, and
+`output_manifest.json` under `data/attempts/<batch_id>/<attempt_id>/`. Attempt
+outputs are generated and excluded from Git. PB06 does not publish to PostgreSQL
+or advance a durable checkpoint. See [PB06 execution evidence](docs/sprints/sprint-02/pb06-execution.md).
+
 ## Current status
 
-The local Python environment supports dataset acquisition and profiling. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling and PB05 local replay. Full ETL implementation, warehouse loading, service setup, and integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
+The local Python environment supports dataset acquisition, profiling, and the isolated PB06 Spark transformation. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling and PB05 local replay. PB06 is implemented with fixture and bounded partition evidence and awaits Product Owner review. Warehouse loading, Airflow integration, service setup, and end-to-end integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
