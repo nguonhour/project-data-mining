@@ -1,0 +1,42 @@
+# Sprint 3 implementation readiness
+
+This checklist follows the approved backlog in DOC-07 V1.1 (section 04).
+Sprint 3 has five PBIs totaling **26 core story points**. This is preparation
+only; no Sprint 3 implementation has started.
+
+| PBI | Approved scope | Points | Readiness focus |
+| --- | --- | ---: | --- |
+| PB10 | Analytical SQL grouping, summaries and filter-query contracts (F14–F15) | 5 | Define independently checkable fixtures and KPI grain; verify distinct counts at requested scope. |
+| PB11 | FastAPI overview route and Vue/D3 overview cards for sales, orders and customers (F16–F18) | 5 | Agree response schema; compare overview values to committed warehouse data; verify unknown-customer handling. |
+| PB12 | Trend, product-ranking and country analytics endpoints and views (F19–F21) | 8 | Parameterize SQL; document axes, units, date scope, rank ties and unknown-country label. |
+| PB13 | Cancellation analytics (F22) | 3 | Verify cancellation invoice count, magnitude and documented event-ID share denominator; do not label it original-order return rate. |
+| PB14 | Shared date/product filters and consistent loading, empty and error behavior (F23) | 5 | Define common filter contract, reset behavior, invalid-input handling and cross-chart consistency. |
+
+## Reusable verified foundation
+
+- Reuse the accepted PostgreSQL warehouse, migrations, dimensions, DQ11 views
+  and published December 1–2 development facts. Do not reset or rebuild its
+  volume. Confirm the intended local database and checkpoint before querying.
+- Start analytical work with the existing warehouse views and independently
+  calculated small fixtures; use committed warehouse facts for the working
+  dashboard path. Keep generated query results and credentials out of Git.
+- Preserve DQ11 review visibility and merchandise KPI eligibility from
+  migration 002. Keep customer identifiers out of analytics responses.
+- Build the simplest coherent overview first, then trend/product/country and
+  cancellation endpoints, and connect the Vue/D3 dashboard to actual API
+  responses. Fixture-only UI states support development but do not satisfy
+  DOC-07's final real-data acceptance evidence.
+
+## Entry and acceptance checks
+
+- Review DOC-04, DOC-05, DOC-06, DOC-07 and DOC-09 contracts before splitting
+  tasks; assign owners and reviewers during actual sprint planning.
+- Verify warehouse health and read-only query access; record source window,
+  freshness, KPI definitions and exact filter semantics.
+- Add fixture SQL/API checks that independently recompute counts and monetary
+  values. Verify response schemas and that shared filters affect every
+  applicable KPI/chart consistently.
+- Do not change approved scope automatically. Route material metric or scope
+  changes through change control.
+- Sprint 3 capacity, dates, meeting attendance and task ownership are not
+  asserted here; confirm them with the team at planning.

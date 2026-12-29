@@ -2,6 +2,21 @@
 SELECT p.next_window_start FROM retail_control.replay_checkpoint p
 JOIN pb08_request r USING (snapshot_id) FOR UPDATE OF p;
 
+-- Discard persisted T06 staging only for the exact owning attempt and run.
+WITH failed AS (
+    UPDATE retail_control.etl_attempt a SET state='FAILED',finished_at=clock_timestamp(),error_reason=:'error'
+    FROM pb08_request r JOIN retail_control.etl_batch b USING (batch_id,snapshot_id)
+    JOIN retail_control.replay_checkpoint p USING (snapshot_id)
+    WHERE a.attempt_id=r.attempt_id AND b.active_attempt_id=a.attempt_id
+      AND a.state='STAGED' AND b.state='STAGED' AND p.next_window_start=r.window_start
+      AND a.manifest_sha256=r.checksum AND a.airflow_run_id=r.run_id
+    RETURNING a.attempt_id,a.batch_id
+), cleared AS (
+    DELETE FROM retail_stage.accepted_line s USING failed f WHERE s.attempt_id=f.attempt_id
+)
+UPDATE retail_control.etl_batch b SET state='FAILED',active_attempt_id=NULL
+FROM failed f WHERE b.batch_id=f.batch_id;
+
 INSERT INTO retail_control.etl_batch (batch_id,snapshot_id,window_start,window_end,state)
 SELECT r.batch_id,r.snapshot_id,r.window_start,r.window_end,'FAILED'
 FROM pb08_request r JOIN retail_control.replay_checkpoint p USING (snapshot_id)

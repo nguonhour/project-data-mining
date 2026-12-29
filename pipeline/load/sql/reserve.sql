@@ -25,6 +25,11 @@ BEGIN
     IF p.exhausted OR p.next_window_start <> r.window_start THEN
         RAISE EXCEPTION 'Unexpected batch window: checkpoint expects %', p.next_window_start;
     END IF;
+    IF b.state='STAGED' AND b.active_attempt_id=r.attempt_id AND EXISTS (
+        SELECT FROM retail_control.etl_attempt
+        WHERE attempt_id=r.attempt_id AND state='STAGED' AND manifest_sha256=r.checksum
+          AND rule_version=r.rule_version AND airflow_run_id=r.run_id
+    ) THEN RETURN; END IF;
     IF b.active_attempt_id IS NOT NULL OR (b.state IS NOT NULL AND b.state NOT IN ('PENDING','FAILED')) THEN
         RAISE EXCEPTION 'Batch already reserved or in an unexpected state';
     END IF;
@@ -45,7 +50,8 @@ BEGIN
     UPDATE retail_control.etl_batch SET state='VALIDATED',active_attempt_id=r.attempt_id
     WHERE batch_id=r.batch_id;
 END $$;
-SELECT state='COMMITTED' AS duplicate FROM retail_control.etl_batch JOIN pb08_request USING (batch_id) \gset
+SELECT state='COMMITTED' AS duplicate,state='STAGED' AS staged
+FROM retail_control.etl_batch JOIN pb08_request USING (batch_id) \gset
 \if :duplicate
 SELECT json_build_object('outcome','already_committed','batch_id',r.batch_id,
     'attempt_id',r.attempt_id,'checkpoint',p.next_window_start)

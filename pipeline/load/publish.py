@@ -50,6 +50,20 @@ def copy_payload(rows):
 
 
 def publish(attempt, run_id, *, fail_before_commit=False):
+    return execute(attempt, run_id, (SQL / "publish.sql").read_text(), fail_before_commit)
+
+
+def stage(attempt, run_id):
+    """Write verified, attempt-owned staging without publishing facts."""
+    return execute(attempt, run_id, """
+        SELECT json_build_object('outcome','staged','attempt_id',attempt_id,'staged_rows',accepted_rows)
+        FROM pb08_request;
+        COMMIT;
+        \\endif
+    """, False)
+
+
+def execute(attempt, run_id, operation, fail_before_commit):
     if not run_id.strip():
         raise ValueError("An operator run ID is required")
     m = attempt.manifest
@@ -67,7 +81,7 @@ def publish(attempt, run_id, *, fail_before_commit=False):
     request = (SQL / "request.sql").read_text()
     script = (request + "CREATE TEMP TABLE pb08_payload (payload jsonb) ON COMMIT DROP;\n"
               + copy_payload(attempt.rows) + (SQL / "reserve.sql").read_text()
-              + (SQL / "publish.sql").read_text())
+              + (SQL / "stage.sql").read_text() + operation)
     start = perf_counter()
     try:
         result = sql(script, variables)

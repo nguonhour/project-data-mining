@@ -75,3 +75,29 @@ Record each actual working date, completed work and linked evidence, current wor
   [Execution evidence](pb08-execution.md)
 - Accepted progress reached 21 of 29 Sprint 2 points and 46 of 93 core
   project points. The PB08 branch awaits commit and merge.
+
+## PB09 Airflow integration — 2026-12-29
+
+- Branched from PB08 merge `0979f21`. Verified isolated Airflow 3.2.2,
+  the T01–T08 DAG, both schedule configurations and warehouse integration.
+- Manual Airflow published December 2 with 3,277 accepted rows, zero
+  quarantined and GBP 62,763.5900 signed. The warehouse checkpoint advanced
+  to December 3.
+- The scheduler triggered one demo fixture and the DAG was paused after it.
+  Separate fixtures verified rollback, retries, lost acknowledgement, a
+  contiguous empty day and exhaustion. [PB09 execution evidence](pb09-execution.md)
+- PB09 awaits Product Owner review. Accepted Sprint 2 progress remains
+  21 of 29 points.
+
+## PB09 acceptance and Sprint 2 closure preparation — 2026-12-29
+
+- The Product Owner accepted PB09 for 8 SP based on the recorded Airflow,
+  warehouse, recovery and regression evidence. The midnight daily schedule was
+  configured but not observed. Full-history replay and distributed deployment
+  remain unverified. [PB09 execution evidence](pb09-execution.md)
+- Sprint 2 implementation acceptance is 29/29 SP. Overall core acceptance is
+  54/93 SP. The sprint review and retrospective meeting details remain
+  unprovided; this record does not claim attendance, discussion or a meeting
+  outcome. [Acceptance report](acceptance-report.md)
+- Prepared a Sprint 3 readiness checklist against approved DOC-07 PB10–PB14
+  (26 SP). No Sprint 3 implementation started. [Sprint 3 readiness](../sprint-03/readiness.md)

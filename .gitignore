@@ -51,3 +51,6 @@ tmp/
 !/data/clean/.gitkeep
 /data/quarantine/*
 !/data/quarantine/.gitkeep
+
+# Isolated Airflow runtime
+.venv-pb09/

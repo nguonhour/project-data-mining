@@ -18,3 +18,5 @@ Keep original datasets immutable under `data/raw/`; standardized historical part
 
 - [Sprint 1 closure preparation](sprints/sprint-01/closure-report.md) records 25/25 accepted points, pending ceremonies and schedule variance.
 - [Sprint 2 planning](sprints/sprint-02/planning.md) records the approved backlog, assignments and fixture-first integration priority.
+- [Sprint 2 acceptance](sprints/sprint-02/acceptance-report.md) records 29/29 accepted points; [closure status](sprints/sprint-02/closure-report.md) distinguishes implementation acceptance from unrecorded administrative meeting outcomes.
+- [Sprint 3 readiness](sprints/sprint-03/readiness.md) maps approved PB10–PB14 (26 points) to evidence-oriented implementation checks; implementation has not started.
