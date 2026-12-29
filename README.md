@@ -97,6 +97,7 @@ Transform a populated historical partition or a verified empty date:
 ```bash
 .venv-pb06/bin/python -m pipeline.transform.pb06_transform 2009-12-01
 .venv-pb06/bin/python -m pipeline.transform.pb06_transform 2009-12-12 --require-empty
+.venv-pb06/bin/python -m pipeline.transform.pb06_transform invalid_date --require-empty
 ```
 
 Each run creates `clean.parquet`, `quarantine.parquet`, `dq_report.json`, and
@@ -106,4 +107,4 @@ or advance a durable checkpoint. See [PB06 execution evidence](docs/sprints/spri
 
 ## Current status
 
-The local Python environment supports dataset acquisition, profiling, and the isolated PB06 Spark transformation. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling and PB05 local replay. PB06 is implemented with fixture and bounded partition evidence and awaits Product Owner review. Warehouse loading, Airflow integration, service setup, and end-to-end integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
+The local Python environment supports dataset acquisition, profiling, and the isolated PB06 Spark transformation. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling, PB05 local replay, and PB06 rule version `pb06-v1.2.0`. The PB06 acceptance branch awaits commit and merge to `main`. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.

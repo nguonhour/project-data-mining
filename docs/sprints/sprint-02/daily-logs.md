@@ -5,6 +5,25 @@ Record each actual working date, completed work and linked evidence, current wor
 ## 2026-12-29
 
 - **Completed:** Verified the clean `main` branch includes the PB05 merge (`cd95620`); created `feature/pb06-pyspark-transformation`. Reviewed DOC-02, DOC-04, DOC-05, DOC-06 and DOC-09. Added the first PB06 transformer, fixture tests, isolated runtime pin, and README setup guidance.
-- **Completed:** Installed PySpark 4.0.3 / Py4J 0.10.9.9 in `.venv-pb06`; seven fixture tests passed. Ran populated 2009-12-01 and empty 2009-12-12 windows, both with reconciliation and attempt-scoped artifacts. Verified the populated row-ID set and warehouse-compatible core types.
+- **Completed:** Installed PySpark 4.0.3 / Py4J 0.10.9.9 in `.venv-pb06`; nine fixture tests passed. Ran populated 2009-12-01 and empty 2009-12-12 windows, both with reconciliation and attempt-scoped artifacts. Verified the populated row-ID set and warehouse-compatible core types.
 - **Evidence:** [PB06 execution record](pb06-execution.md).
 - **Next step:** Product Owner reviews PB06 evidence. PostgreSQL publication, Airflow orchestration, and durable checkpoint changes remain in PB08/PB09 scope. No warehouse publication or checkpoint change occurred.
+
+## PB06 acceptance follow-up — 2026-12-29
+
+- **Completed:** Added rule version `pb06-v1.1.0`, DQ11 review-candidate quarantine, separate `invalid_date` partition execution, and source-manifest DQ12 reconciliation. Nine fixture tests passed.
+- **Measured:** 2009-12-01 had 3,223 rows = 2,577 accepted + 646 quarantined DQ11 candidates (358 distinct codes). Snapshot partitions reconciled to 1,067,371 source rows with zero invalid-date rows. The invalid-date path and 2009-12-12 empty date each executed with zero rows.
+- **Evidence:** [PB06 execution record](pb06-execution.md) and [Sprint 2 acceptance criteria](acceptance-criteria.md).
+- **Status:** PB06 criteria met on `feature/pb06-acceptance-review`; follow-up merge to `main` is pending. PB07 cannot branch from clean main until that merge.
+
+## PB06 DQ11 correction — 2026-12-29
+
+- Replaced the digits-only quarantine rule with the PB04 review flag for codes containing whitespace or symbols. Ten fixtures passed, including acceptance of valid alphanumeric codes and quarantine for an independent validation error.
+- Replayed December 1, 2009 under `pb06-v1.2.0`. All 3,223 source IDs reconciled to 3,223 accepted and zero quarantined, with zero DQ11 candidates and a signed total of GBP 53,173.0300. The run took 6.779 s. [PB06 execution evidence](pb06-execution.md)
+- Final Product Owner acceptance and the follow-up merge are pending.
+
+## PB06 formal acceptance — 2026-12-29
+
+- The Product Owner formally accepted `pb06-v1.2.0` and credited PB06 with 8 story points. [Acceptance record](acceptance-criteria.md)
+- Sprint 2 reached 8 of 29 accepted story points. With 25 accepted in Sprint 1, overall core progress reached 33 of 93.
+- The acceptance branch awaits commit and merge.
