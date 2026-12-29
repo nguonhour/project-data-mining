@@ -145,8 +145,9 @@ The daily midnight schedule is configured but has not been observed triggering
 a run. Full-history replay and distributed deployment remain unverified. The
 Sprint 2 acceptance and administrative status are summarized in the
 [acceptance report](docs/sprints/sprint-02/acceptance-report.md) and
-[closure report](docs/sprints/sprint-02/closure-report.md). PB10's analytical
-query contracts and verification are ready for Product Owner review; PB11–PB14
-have not started. See the [Sprint 3 backlog](docs/sprints/sprint-03/backlog.md)
-and [PB10 evidence](docs/sprints/sprint-03/pb10-execution.md).
+[closure report](docs/sprints/sprint-02/closure-report.md). The Product Owner
+has accepted PB10 for 5 points; Sprint 3 progress is 5/26 and overall core
+acceptance is 59/93. PB11–PB14 have not started. See the
+[Sprint 3 backlog](docs/sprints/sprint-03/backlog.md) and
+[PB10 evidence](docs/sprints/sprint-03/pb10-execution.md).
 [Documentation index](docs/README.md)

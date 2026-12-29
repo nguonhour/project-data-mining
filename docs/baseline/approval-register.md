@@ -20,5 +20,7 @@
 | PB08 | Accepted by Product Owner, 8 SP, based on historical publication and fixture recovery evidence | [PB08 execution evidence](../sprints/sprint-02/pb08-execution.md) |
 | PB09 | Accepted by Product Owner, 8 SP | [PB09 execution evidence](../sprints/sprint-02/pb09-execution.md) |
 | Sprint 2 implementation acceptance | 29/29 SP accepted; 54/93 core project SP accepted. Administrative closure and retrospective meeting outcomes are not attested here. | [Sprint 2 acceptance report](../sprints/sprint-02/acceptance-report.md) |
+| PB10 | Accepted by Product Owner, 5 SP, based on verified query contracts, DOC-09 fixtures, direct fact reconciliation and 14 passing automated tests | [PB10 execution evidence](../sprints/sprint-03/pb10-execution.md) |
+| Sprint 3 implementation acceptance | 5/26 SP accepted; 59/93 core project SP accepted. | [Sprint 3 acceptance record](../sprints/sprint-03/acceptance-criteria.md) |
 
 The approval was reported by the project owner. Exact approval dates, signatures, meeting minutes and additional lecturer feedback were not supplied. Planning approval and implementation acceptance are tracked independently in the [Sprint 1 backlog](../sprints/sprint-01/backlog.md).

@@ -1,5 +1,10 @@
 # PB10 — analytical SQL and query contracts
 
+**Product Owner status: Accepted for 5 story points.** Acceptance is based on
+the query contracts, DOC-09 fixtures, direct warehouse reconciliation and 14
+passing automated tests recorded below. Sprint 3 accepted progress is 5/26 SP;
+overall core project acceptance is 59/93 SP.
+
 ## Approved scope
 
 DOC-07 V1.1 assigns PB10 five story points for analytical SQL grouping,
@@ -111,10 +116,11 @@ environment; the query module has no new runtime dependency. The integration har
 
 ## Readiness and limits
 
-PB10's SQL contracts and fixture/warehouse checks are ready for Product Owner
-review. The API interface is prepared for PB11, including parameter names,
+PB10's SQL contracts and fixture/warehouse checks were accepted by the Product
+Owner. The API interface is prepared for PB11, including parameter names,
 field definitions, filtering rules, decimals and empty/status behavior. No
 FastAPI route, frontend, monthly roll-up, top-product ranking endpoint,
 cancellation rate, or shared UI filter state was implemented. Those remain
-within PB11–PB14. This execution does not accept PB10 or claim full-history
-analytics.
+within PB11–PB14. The 15.605 ms warm-cache query execution is a single local
+database observation, not an API p95 benchmark. Full-history analytics remain
+unverified.
