@@ -15,7 +15,10 @@
 | PB04 | Accepted by Product Owner | Explicit confirmation with the V1.2 finalization request and [conversion and profiling evidence](../sprints/sprint-01/pb04-dataset-profiling.md) |
 | PB05 | Accepted by Product Owner, 5 SP | [Execution evidence](../sprints/sprint-01/pb05-batch-replay.md) |
 
+| PB06 | Accepted by Product Owner, 8 SP, under `pb06-v1.2.0` | [PB06 execution evidence](../sprints/sprint-02/pb06-execution.md) |
 | PB07 | Accepted by Product Owner, 5 SP, including the DQ11 correction in migration 002 | [PB07 execution evidence](../sprints/sprint-02/pb07-execution.md) |
 | PB08 | Accepted by Product Owner, 8 SP, based on historical publication and fixture recovery evidence | [PB08 execution evidence](../sprints/sprint-02/pb08-execution.md) |
+| PB09 | Accepted by Product Owner, 8 SP | [PB09 execution evidence](../sprints/sprint-02/pb09-execution.md) |
+| Sprint 2 implementation acceptance | 29/29 SP accepted; 54/93 core project SP accepted. Administrative closure and retrospective meeting outcomes are not attested here. | [Sprint 2 acceptance report](../sprints/sprint-02/acceptance-report.md) |
 
 The approval was reported by the project owner. Exact approval dates, signatures, meeting minutes and additional lecturer feedback were not supplied. Planning approval and implementation acceptance are tracked independently in the [Sprint 1 backlog](../sprints/sprint-01/backlog.md).

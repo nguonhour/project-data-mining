@@ -13,7 +13,7 @@ import shutil
 import os
 import sys
 from time import perf_counter
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
@@ -73,10 +73,10 @@ def verify_snapshot_partition_reconciliation(manifest: dict) -> dict:
     }
 
 
-def verify_invalid_date_files(manifest: dict) -> tuple[list[dict], list[Path]]:
+def verify_invalid_date_files(manifest: dict, root: Path = PARTITION_ROOT) -> tuple[list[dict], list[Path]]:
     entries = [entry for entry in manifest["files"] if entry["event_date"] is None]
-    paths = [PARTITION_ROOT / entry["path"] for entry in entries]
-    actual = sorted((PARTITION_ROOT / "invalid_date").glob("*.parquet"))
+    paths = [root / entry["path"] for entry in entries]
+    actual = sorted((root / "invalid_date").glob("*.parquet"))
     expected = int(manifest["invalid_date_row_count"])
     if sorted(paths) != actual or sum(entry["row_count"] for entry in entries) != expected:
         raise ValueError("Invalid-date files/count differ from PB05 partition manifest")
@@ -89,10 +89,10 @@ def verify_invalid_date_files(manifest: dict) -> tuple[list[dict], list[Path]]:
     return entries, paths
 
 
-def verify_day_files(day: date, manifest: dict, expected_rows: int) -> list[Path]:
+def verify_day_files(day: date, manifest: dict, expected_rows: int, root: Path = PARTITION_ROOT) -> list[Path]:
     entries = [entry for entry in manifest["files"] if entry["event_date"] == day.isoformat()]
-    paths = [PARTITION_ROOT / entry["path"] for entry in entries]
-    actual = sorted((PARTITION_ROOT / f"event_date={day.isoformat()}").glob("*.parquet"))
+    paths = [root / entry["path"] for entry in entries]
+    actual = sorted((root / f"event_date={day.isoformat()}").glob("*.parquet"))
     if sorted(paths) != actual or sum(entry["row_count"] for entry in entries) != expected_rows:
         raise ValueError(f"Partition files/count differ from PB05 manifest for {day}")
     for path, entry in zip(paths, entries):
@@ -105,14 +105,14 @@ def verify_day_files(day: date, manifest: dict, expected_rows: int) -> list[Path
     return paths
 
 
-def input_for_day(spark: SparkSession, day: date, paths: list[Path], expected_rows: int) -> DataFrame:
+def input_for_day(spark: SparkSession, day: date, paths: list[Path], expected_rows: int, root: Path = PARTITION_ROOT) -> DataFrame:
     if expected_rows:
         if not paths:
             raise ValueError(f"Partition manifest lists rows but files are absent for {day}")
         source = spark.read.parquet(*[str(item) for item in paths])
     else:
         # Get the canonical type contract from a small metadata file, without scanning it.
-        metadata_file = next(PARTITION_ROOT.glob("event_date=*/part-*.parquet"))
+        metadata_file = next(root.glob("event_date=*/part-*.parquet"))
         source = spark.read.parquet(str(metadata_file)).limit(0)
     missing = sorted(set(SOURCE_COLUMNS) - set(source.columns))
     if missing:
@@ -125,11 +125,11 @@ def input_for_day(spark: SparkSession, day: date, paths: list[Path], expected_ro
     return source
 
 
-def input_for_invalid_dates(spark: SparkSession, paths: list[Path], expected_rows: int) -> DataFrame:
+def input_for_invalid_dates(spark: SparkSession, paths: list[Path], expected_rows: int, root: Path = PARTITION_ROOT) -> DataFrame:
     if expected_rows:
         source = spark.read.parquet(*[str(path) for path in paths])
     else:
-        metadata_file = next(PARTITION_ROOT.glob("event_date=*/part-*.parquet"))
+        metadata_file = next(root.glob("event_date=*/part-*.parquet"))
         source = spark.read.parquet(str(metadata_file)).limit(0)
     missing = sorted(set(SOURCE_COLUMNS) - set(source.columns))
     if missing:
@@ -231,28 +231,33 @@ def file_records(directory: Path) -> list[dict]:
     return records
 
 
-def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | None = None) -> dict:
-    manifest = json.loads((PARTITION_ROOT / "partition_manifest.json").read_text())
-    with (PARTITION_ROOT / "partition_manifest.json").open("rb") as stream:
+def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: bool | None = None,
+        partition_root: Path = PARTITION_ROOT, snapshot_id: str = SNAPSHOT_ID,
+        attempt_id: str | None = None) -> dict:
+    manifest = json.loads((partition_root / "partition_manifest.json").read_text())
+    with (partition_root / "partition_manifest.json").open("rb") as stream:
         partition_manifest_hash = hashlib.file_digest(stream, "sha256").hexdigest()
-    if manifest["snapshot_id"] != SNAPSHOT_ID:
+    if manifest["snapshot_id"] != snapshot_id:
         raise ValueError("Partition manifest snapshot does not match PB04 snapshot")
     snapshot_reconciliation = verify_snapshot_partition_reconciliation(manifest)
     if day is None:
-        input_entries, input_paths = verify_invalid_date_files(manifest)
+        input_entries, input_paths = verify_invalid_date_files(manifest, partition_root)
         expected = snapshot_reconciliation["invalid_date_row_count"]
-        batch_id = invalid_date_batch_identity(SNAPSHOT_ID)
+        batch_id = invalid_date_batch_identity(snapshot_id)
         start = end = None
         source_partition = "invalid_date"
     else:
         expected = int(manifest["dated_partitions"].get(day.isoformat(), 0))
         input_entries = [entry for entry in manifest["files"] if entry["event_date"] == day.isoformat()]
-        input_paths = verify_day_files(day, manifest, expected)
-        batch_id, start, end = batch_identity(SNAPSHOT_ID, day)
+        input_paths = verify_day_files(day, manifest, expected, partition_root)
+        batch_id, start, end = batch_identity(snapshot_id, day)
         source_partition = f"event_date={day.isoformat()}"
     if expected_empty is True and expected != 0:
         raise ValueError(f"Requested empty partition but {source_partition} contains {expected} rows")
-    attempt_id = str(uuid4())
+    attempt_id = attempt_id or str(uuid4())
+    parsed_attempt = UUID(attempt_id)
+    if parsed_attempt.version != 4 or str(parsed_attempt) != attempt_id:
+        raise ValueError("Expected a canonical UUID4 attempt ID")
     destination = output_root / batch_id / attempt_id
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
@@ -270,9 +275,9 @@ def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: b
     spark.sparkContext.setLogLevel("WARN")
     try:
         if day is None:
-            source = input_for_invalid_dates(spark, input_paths, expected).cache()
+            source = input_for_invalid_dates(spark, input_paths, expected, partition_root).cache()
         else:
-            source = input_for_day(spark, day, input_paths, expected).cache()
+            source = input_for_day(spark, day, input_paths, expected, partition_root).cache()
         actual_input = source.count()
         if actual_input != expected:
             raise ValueError(f"Partition count mismatch: manifest={expected}, Spark={actual_input}")
@@ -280,7 +285,7 @@ def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: b
         duplicate_ids = source.groupBy("row_id").count().filter(F.col("count") > 1).limit(1).count()
         if duplicate_ids:
             raise ValueError("Repeated row_id detected in input; DQ10 gate failed")
-        accepted, quarantined = transform(source, batch_id, attempt_id, SNAPSHOT_ID)
+        accepted, quarantined = transform(source, batch_id, attempt_id, snapshot_id)
         accepted = accepted.cache()
         quarantined = quarantined.cache()
         accepted_count, quarantine_count = accepted.count(), quarantined.count()
@@ -341,7 +346,7 @@ def run(day: date | None, *, output_root: Path = ATTEMPT_ROOT, expected_empty: b
         elapsed = round(perf_counter() - started, 3)
         output_manifest = {
             "manifest_version": 1,
-            "snapshot_id": SNAPSHOT_ID,
+            "snapshot_id": snapshot_id,
             "batch_id": batch_id,
             "attempt_id": attempt_id,
             "rule_version": RULE_VERSION,

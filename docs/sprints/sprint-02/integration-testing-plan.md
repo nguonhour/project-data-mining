@@ -18,5 +18,13 @@ same window. Process the next empty fixture window in order to verify
 zero-row publication without skipping dates.
 
 The [operator procedure](../../../infra/postgres/README.md) documents the
-manifest pin and safe duplicate invocation. Airflow execution in step 5
-remains pending.
+manifest pin and safe duplicate invocation.
+
+## PB09 orchestration evidence
+
+Step 5 was verified with a manual Airflow run for the next real window
+and exactly one scheduler-triggered demo fixture run. Isolated fixtures
+covered the transformation gate, transactional rollback, new attempt,
+lost acknowledgement, empty day and exhaustion.
+[PB09 execution evidence](pb09-execution.md) ·
+[Airflow recovery instructions](../../../airflow/README.md)

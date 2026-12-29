@@ -1,5 +1,5 @@
 {
-  "status": "planned_airflow_configuration",
+  "status": "implemented_airflow_configuration",
   "daily_cron": "0 0 * * *",
   "demo_cron": "* * * * *",
   "scheduler_timezone": "UTC",

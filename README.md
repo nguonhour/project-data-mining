@@ -1,6 +1,6 @@
 # RetailInsight
 
-RetailInsight is a data engineering and analytics mini-project for historical retail transactions. This repository contains the approved project structure and an initialized local Python environment for Sprint 1 dataset acquisition and profiling. The full pipeline, warehouse runtime, API, dashboard, and deployment services are not implemented yet.
+RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1 and Sprint 2 implementation have Product Owner acceptance. The local historical batch pipeline and warehouse publication foundation are implemented; the API and dashboard are approved Sprint 3 work and have not started.
 
 ## Project baseline
 
@@ -20,7 +20,7 @@ No live streaming, microservices, Kafka, Kubernetes, or Redis are part of the ap
 
 ## Repository map
 
-- `airflow/dags/` — orchestration definitions (planned)
+- `airflow/dags/` — PB09 historical replay orchestration
 - `config/` — non-secret settings
 - `data/raw/` — immutable source files; excluded from Git
 - `data/staged/` — standardized historical partitions; generated and excluded from Git
@@ -123,6 +123,14 @@ facts, and commits publication with the replay checkpoint.
 [Setup and publication instructions](infra/postgres/README.md#publish-one-verified-daily-attempt-pb08) ·
 [PB08 execution evidence](docs/sprints/sprint-02/pb08-execution.md)
 
+## Airflow integration (PB09)
+
+The Airflow DAG runs the approved T01–T08 flow and selects historical event
+dates from the PostgreSQL checkpoint. Airflow metadata is isolated from
+the warehouse, and Spark runs in its own Python environment.
+[Setup, scheduling and recovery](airflow/README.md) ·
+[PB09 execution evidence](docs/sprints/sprint-02/pb09-execution.md)
+
 ## Current status
 
 The Product Owner has accepted PB04 conversion and profiling, PB05 local
@@ -131,4 +139,13 @@ The Product Owner has accepted PB07, including the DQ11 correction in
 migration 002.
 The Product Owner has accepted PB08 based on the verified December 1, 2009
 publication and recovery fixtures.
+The Product Owner has accepted PB09 for 8 points. Sprint 2 implementation
+acceptance is 29/29 points; cumulative core project acceptance is 54/93.
+The daily midnight schedule is configured but has not been observed triggering
+a run. Full-history replay and distributed deployment remain unverified. The
+Sprint 2 acceptance and administrative status are summarized in the
+[acceptance report](docs/sprints/sprint-02/acceptance-report.md) and
+[closure report](docs/sprints/sprint-02/closure-report.md). Sprint 3 PB10–PB14
+readiness is documented [here](docs/sprints/sprint-03/readiness.md); no Sprint
+3 implementation has started.
 [Documentation index](docs/README.md)
