@@ -4,7 +4,7 @@ RetailInsight is a data engineering and analytics mini-project for historical re
 
 ## Project baseline
 
-Retail Sales Analytics and Demand Forecasting Using a Data Warehouse and Automated ETL Pipeline is a Team 15 project for Data Engineering and Management at ITC, GIC, with lecturer NGIN Kimlong. See the [V1.1 project baseline](docs/baseline/README.md) for the approved planning documents and V1.2 management revisions. Team 15 plans four one-week sprints with 25 person-hours per week. PB02–PB04 are accepted (18 of 25 Sprint 1 points).
+Retail Sales Analytics and Demand Forecasting Using a Data Warehouse and Automated ETL Pipeline is a Team 15 project for Data Engineering and Management at ITC, GIC, with lecturer NGIN Kimlong. See the [V1.1 project baseline](docs/baseline/README.md) for the approved planning documents, accepted V1.2 management revision and V1.3 closure records for review. Team 15 plans four one-week sprints with 25 person-hours per week. Sprint 1 implementation is accepted (25 of 25 points). The [internal calendar](docs/baseline/project-calendar.md) targets January 2, 2027. The lecturer submission date and [Sprint 1 administrative closure](docs/sprints/sprint-01/closure-report.md) are pending.
 
 ## Approved architecture
 
@@ -65,6 +65,22 @@ For the registered workbook, `pipeline/source/convert_workbook.py` writes immuta
 
 The repository does not yet include a runnable Compose stack. No PostgreSQL service, Airflow, PySpark, FastAPI, Vue application, or scikit-learn application has been installed or initialized. Check [the PB02 environment evidence](docs/sprints/sprint-01/pb02-environment-verification.md) for the compatibility findings and exact observations.
 
+## Historical replay simulation (PB05)
+
+From the repository root, use your registered snapshot and the project virtual environment. The partitioner verifies the conversion manifest and reuses a verified partition set. Simulation run IDs identify a single invocation. Use a new ID to retry a failed window.
+
+```bash
+snapshot=bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980
+stage="data/staged/$snapshot"
+.venv/bin/python -m pipeline.replay.partition_events "$stage/conversion_manifest.json"
+manifest="$stage/event_partitions/partition_manifest.json"
+state="data/attempts/$snapshot/replay-local.sqlite"
+.venv/bin/python -m pipeline.replay.simulate "$manifest" --state "$state" step --run-id local-001
+.venv/bin/python -m pipeline.replay.simulate "$manifest" --state "$state" status
+```
+
+Use a fresh local state file to start from the first historical day. To simulate a failure on the next window, run `step` with a fresh `--run-id` and `--fail "fixture failure"`, then retry with another run ID. A local checkpoint stores simulation progress only. See the [PB05 results](docs/sprints/sprint-01/pb05-batch-replay.md) and [planned Airflow cadence](config/replay_schedule.json).
+
 ## Current status
 
-The local Python environment supports dataset acquisition and profiling. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling. Full ETL implementation, warehouse loading, service setup, and integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
+The local Python environment supports dataset acquisition and profiling. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling and PB05 local replay. Full ETL implementation, warehouse loading, service setup, and integration testing remain pending. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.

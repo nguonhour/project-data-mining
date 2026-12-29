@@ -9,3 +9,5 @@
 The V1.1 revision records confirmed team and approval information, links existing evidence and retains the approved technical baseline. Both SQL files retain their previous content and version.
 
 The V1.2 management revision preserves the accepted V1.1 PDFs and records the confirmed changes in the [decision register](../decisions/management-v1.2.md).
+
+V1.3 applies the [approved PB01 criterion change](../decisions/pb01-internal-calendar.md), with the prior criterion retained in DOC-07 V1.2.

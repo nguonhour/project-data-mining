@@ -1,0 +1,12 @@
+{
+  "status": "planned_airflow_configuration",
+  "daily_cron": "0 0 * * *",
+  "demo_cron": "* * * * *",
+  "scheduler_timezone": "UTC",
+  "catchup": false,
+  "max_active_runs": 1,
+  "retries": 2,
+  "initial_retry_delay_seconds": 60,
+  "retry_exponential_backoff": true,
+  "window_selection": "Select the next historical event date from the checkpoint. Use one schedule mode at a time."
+}

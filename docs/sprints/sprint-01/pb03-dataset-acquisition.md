@@ -1,6 +1,7 @@
 # PB03 — Dataset acquisition and registration
 
-**Status:** Ready for Product Owner review  
+**Status** — Accepted. See the [acceptance report](acceptance-report.md).
+
 **Verification date:** 2026-12-29  
 **Branch:** `feature/pb03-dataset-acquisition`  
 **Python:** project `.venv`, Python 3.12.12

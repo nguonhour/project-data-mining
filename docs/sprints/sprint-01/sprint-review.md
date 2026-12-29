@@ -1,25 +1,12 @@
-# Sprint 1 review
+# Sprint 1 review preparation
 
-**Date:** TBD  
-**Attendees:** TBD
+**Meeting status** — Pending. Record the actual date, attendees, feedback and follow-up decisions after team participation.
 
-## Sprint goal outcome
+## Evidence for review
 
-PB02, PB03 and PB04 are accepted. Accepted progress is 18 of 25 points (72%). PB01 remains open for deadline confirmation. PB05 is pending implementation. The sprint review date and attendees remain unconfirmed.
+1. Review the approved Sprint 1 goal and calendar and the [execution report](execution-report.md).
+2. Demonstrate the Python environment, registered source, Parquet profile and local replay evidence as available.
+3. Review [25/25 accepted points](acceptance-report.md) and distinguish the local simulation from Sprint 2 integration.
+4. Discuss [schedule variance and recovery](schedule-variance.md), the unconfirmed lecturer deadline and the [Sprint 2 backlog](../sprint-02/backlog.md).
 
-## Backlog outcomes
-
-| Item | Accepted / not accepted / deferred | Evidence or reason |
-| --- | --- | --- |
-| PB01 | Open | [Evidence](pb01-baseline-review.md) |
-| PB02 | Accepted | [Evidence](pb02-environment-verification.md) |
-| PB03 | Accepted | [Evidence](pb03-dataset-acquisition.md) |
-| PB04 | Accepted by Product Owner | [Evidence](pb04-dataset-profiling.md) |
-| PB05 | Pending implementation | [Readiness checklist](pb05-readiness.md) |
-
-## Demonstration and decisions
-
-- Demonstrated increment and evidence:
-- Stakeholder feedback:
-- Scope or backlog changes:
-- Follow-up actions and owners:
+Record the actual increment demonstrated, stakeholder feedback, changed priorities and agreed actions with owners at the meeting.

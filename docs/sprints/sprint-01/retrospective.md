@@ -1,18 +1,9 @@
-# Sprint 1 retrospective
+# Sprint 1 retrospective preparation
 
-**Date:** TBD  
-**Participants:** TBD
+**Meeting status** — Pending. Record the actual date, participants and findings after team participation.
 
-## What helped
+Discuss the 17-day schedule variance, any environment or coordination blockers, and how to improve estimation and evidence capture. Use the [execution timeline](schedule-variance.md) as input. Bring one proposed improvement each and agree actions with an owner and follow-up date.
 
-Record observed practices and examples.
-
-## What slowed or blocked the team
-
-Record causes and evidence; distinguish confirmed causes from assumptions.
-
-## Actions for the next sprint
-
-| Action | Owner | Due/checkpoint | Evidence of follow-through |
+| Agreed improvement | Owner | Follow-up date | Evidence |
 | --- | --- | --- | --- |
-| | | | |
+| Pending retrospective | | | |

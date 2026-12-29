@@ -1,14 +1,14 @@
 # PB01 acceptance review
 
-**Status** — Open pending confirmation of the official submission deadline.
+**Accepted, 2 SP.** Decision recorded on 2026-12-29 from the Product Owner's Sprint 1 closure instructions.
 
-| DOC-07 criterion | Finding | Evidence |
-| --- | --- | --- |
-| Agree project charter, lecturer requirements and scope | Satisfied. The project owner confirmed the planning approvals and accepted the V1.1 revision. | [Project baseline](../../baseline/project-baseline.md) and DOC-01/DOC-03 |
-| Confirm membership and review the role list | Satisfied. All five members, Scrum roles and technical responsibilities are confirmed. | [Team responsibility matrix](../../baseline/team-register.md) |
-| Confirm sprint capacity | Satisfied. Four one-week sprints at 25 person-hours per week, totaling 100 person-hours. | [Capacity plan](../../baseline/capacity-and-roadmap.md) |
-| Confirm deadline | Open. The four-week duration is confirmed. Exact start and submission dates remain open. | [Management decision and risk register](../../decisions/management-v1.2.md) |
-| Record meeting or approval evidence | Satisfied through the Product Owner’s explicit confirmation. | [Approval and acceptance register](../../baseline/approval-register.md) |
-| Update DOC-01 and the backlog | Revised for Product Owner review. | [Document register](../../baseline/document-register.md) and [Sprint 1 backlog](backlog.md) |
+| Criterion | Finding and evidence |
+| --- | --- |
+| Agree charter, lecturer requirements and project scope | Satisfied by the approved planning documents and [project baseline](../../baseline/project-baseline.md). |
+| Confirm team membership and review roles | Satisfied by the [Team 15 responsibility matrix](../../baseline/team-register.md). |
+| Confirm sprint capacity | Satisfied. Four one-week sprints, 25 person-hours per week and 100 person-hours planned. |
+| Confirm project initiation calendar | Satisfied under the [approved criterion change](../../decisions/pb01-internal-calendar.md). The [internal calendar](../../baseline/project-calendar.md) runs from 2026-12-06 through 2027-01-02. |
+| Record approval evidence | Satisfied by the Product Owner's explicit decision, recorded in the [approval register](../../baseline/approval-register.md). |
+| Update DOC-01 and backlog | Satisfied by DOC-01 V1.3 in the [document register](../../baseline/document-register.md) and the [accepted backlog](backlog.md). |
 
-DOC-07 includes deadline confirmation in PB01. Its Sprint 1 exit evidence allows unknown deadlines to be recorded as blockers, so PB01’s two points remain outside the accepted total until confirmation. PB02 through PB04 account for 18 of 25 accepted points (72%). PB05 remains pending.
+DOC-07 V1.2 retains the original deadline criterion. The lecturer's official submission deadline is still an external dependency.

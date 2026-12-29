@@ -39,3 +39,16 @@ Add one dated entry per working day. Record observed work and evidence, not plan
 
 - Recorded Product Owner acceptance of V1.1 and PB04, confirmed responsibilities and the four-week capacity plan.
 - Recorded 18 of 25 accepted Sprint 1 points (72%). PB01 remains open for deadline confirmation. PB05 remains pending.
+
+### PB05 implementation
+
+- Verified the baseline merge at `f1bc760` and reused PB04 Parquet. Reconciled 1,067,371 rows across 604 populated partitions and verified 135 empty windows.
+- Ran the local simulator through all 739 windows with one injected failure, a successful retry and exhaustion. The failure left the checkpoint unchanged.
+- Nine unit tests passed. [PB05 execution evidence](pb05-batch-replay.md) is ready for Product Owner review. Accepted Sprint 1 progress is 18/25 points (72%).
+
+
+### Sprint 1 acceptance and closure preparation, 2026-12-29
+
+- Recorded Product Owner approval of the internal calendar and PB01 criterion change, and PB05 acceptance. Sprint 1 has 25/25 accepted points.
+- Prepared review and retrospective records. Actual meetings and administrative closure are pending.
+- Documented the 17-day variance and recovery proposal. Prepared Sprint 2’s 29-point backlog and integration verification plan.
