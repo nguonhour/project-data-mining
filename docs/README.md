@@ -13,3 +13,8 @@
 ## Artifact contract
 
 Keep original datasets immutable under `data/raw/`; standardized historical partitions belong under `data/staged/`. Canonical pipeline outputs are scoped to a batch and attempt under `data/attempts/<batch_id>/<attempt_id>/` (accepted records, quarantine records, quality report, and output manifest). Profiling results belong under `data/profiles/`. Generated datasets and local secrets are excluded from Git.
+
+## Sprint handoff
+
+- [Sprint 1 closure preparation](sprints/sprint-01/closure-report.md) records 25/25 accepted points, pending ceremonies and schedule variance.
+- [Sprint 2 planning](sprints/sprint-02/planning.md) records the approved backlog, assignments and fixture-first integration priority.

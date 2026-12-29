@@ -16,8 +16,8 @@ Institute of Technology of Cambodia (ITC), GIC. Data Engineering and Management,
 | Delivery | DOC-07 retains the four-sprint roadmap, 19 backlog items and 106 estimated story points (93 core, 13 optional). Four one-week sprints at 25 person-hours per sprint provide 100 planned person-hours. See the [roadmap](capacity-and-roadmap.md) and [team responsibilities](team-register.md). |
 | Forecast and final delivery | DOC-08 controls chronological evaluation of optional forecasting. DOC-09 controls evidence and release quality checks. DOC-10 controls the final report and presentation framework. |
 
-The accepted planning baseline is V1.1. See the [document register](document-register.md) for the V1.2 management revisions and [approval register](approval-register.md) for their status.
+The Product Owner accepted V1.1 and the V1.2 management revision. V1.3 records the approved decisions for review. See the [document register](document-register.md) and [approval register](approval-register.md).
 
-The submission consists of the GitHub repository, PDF report, presentation slides and a live demonstration. The 15-minute presentation includes the live demonstration. The calendar start and submission dates remain unconfirmed.
+The [approved internal calendar](project-calendar.md) starts 2026-12-06 and targets 2027-01-02. The lecturer's submission deadline is unconfirmed. Delivery consists of the GitHub repository, final PDF report, presentation slides and live system demonstration. The presentation is 15 minutes including the live demo.
 
-PB02, PB03 and PB04 are accepted, totaling 18 of 25 Sprint 1 points (72%). PB01 remains open for deadline confirmation. PB05 is pending.
+Sprint 1 implementation acceptance is complete at 25/25 points. The Review, Retrospective and administrative closure are pending. See the [closure report](../sprints/sprint-01/closure-report.md).

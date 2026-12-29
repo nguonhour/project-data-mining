@@ -13,3 +13,5 @@ The [team register](../baseline/team-register.md) records confirmed responsibili
 | Local demo services fail | Live evidence may be unavailable at presentation time. | Rehearse the stack and prepare verified fallback evidence. |
 
 V1.2 records these decisions for Product Owner review. The relative roadmap and backlog scope remain as approved.
+
+The historical decision above was accepted. The [approved internal calendar decision](pb01-internal-calendar.md) supersedes its open internal dates and PB01 status. See the [current risks](../baseline/risk-register.md).
