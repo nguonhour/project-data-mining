@@ -1,8 +1,8 @@
 # Sprint 3 implementation readiness
 
 This checklist follows the approved backlog in DOC-07 V1.1 (section 04).
-Sprint 3 has five PBIs totaling **26 core story points**. This is preparation
-only; no Sprint 3 implementation has started.
+Sprint 3 has five PBIs totaling **26 core story points**. PB10 query contracts
+are implemented and awaiting Product Owner review; PB11–PB14 remain unstarted.
 
 | PBI | Approved scope | Points | Readiness focus |
 | --- | --- | ---: | --- |
