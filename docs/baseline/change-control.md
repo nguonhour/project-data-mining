@@ -11,3 +11,8 @@ The V1.1 revision records confirmed team and approval information, links existin
 The V1.2 management revision preserves the accepted V1.1 PDFs and records the confirmed changes in the [decision register](../decisions/management-v1.2.md).
 
 V1.3 applies the [approved PB01 criterion change](../decisions/pb01-internal-calendar.md), with the prior criterion retained in DOC-07 V1.2.
+
+The [PB07 DQ11 decision](../decisions/pb07-dq11-merchandise-metrics.md) records
+a corrective migration implementing the existing DOC-04 eligibility rule.
+The planning baseline stays at its approved revisions. The Product Owner
+accepted the verified correction as part of PB07.

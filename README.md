@@ -63,7 +63,9 @@ docker run --rm --platform linux/arm64 alpine:3.21 uname -m
 
 For the registered workbook, `pipeline/source/convert_workbook.py` writes immutable snapshot-scoped Parquet artifacts and `pipeline/source/profile_parquet.py` profiles those artifacts without rescanning Excel. The detailed PB04 evidence is in `docs/sprints/sprint-01/pb04-dataset-profiling.md`.
 
-The repository does not yet include a runnable Compose stack. PostgreSQL publication, Airflow, FastAPI, Vue, and scikit-learn applications have not been initialized. Check [the PB02 environment evidence](docs/sprints/sprint-01/pb02-environment-verification.md) for the original compatibility observations.
+The PB07 Compose configuration starts a standalone PostgreSQL warehouse. See
+[the PB02 environment evidence](docs/sprints/sprint-01/pb02-environment-verification.md)
+for the original compatibility observations.
 
 ## Historical replay simulation (PB05)
 
@@ -105,6 +107,18 @@ Each run creates `clean.parquet`, `quarantine.parquet`, `dq_report.json`, and
 outputs are generated and excluded from Git. PB06 does not publish to PostgreSQL
 or advance a durable checkpoint. See [PB06 execution evidence](docs/sprints/sprint-02/pb06-execution.md).
 
+## PostgreSQL warehouse (PB07)
+
+Create local database credentials, then start PostgreSQL 18.7, apply the
+approved DOC-05 migration and DQ11 correction, and seed the historical calendar. The Compose
+environment uses a named volume and has no published host port.
+[Setup and integration tests](infra/postgres/README.md) ·
+[PB07 execution evidence](docs/sprints/sprint-02/pb07-execution.md)
+
 ## Current status
 
-The local Python environment supports dataset acquisition, profiling, and the isolated PB06 Spark transformation. The UCI workbook is registered and the Product Owner has accepted PB04 conversion and profiling, PB05 local replay, and PB06 rule version `pb06-v1.2.0`. The PB06 acceptance branch awaits commit and merge to `main`. Review [the documentation index](docs/README.md) and Sprint 1 records under `docs/sprints/sprint-01/`.
+The Product Owner has accepted PB04 conversion and profiling, PB05 local
+replay, and PB06 rule version `pb06-v1.2.0`, which is merged into `main`.
+The Product Owner has accepted PB07, including the DQ11 correction in
+migration 002.
+[Documentation index](docs/README.md)

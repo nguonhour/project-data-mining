@@ -20,3 +20,8 @@ The original V1.0 PDFs are preserved byte for byte in Git at `67078d7` under `do
 The [DOC-05 companion SQL](../plan/RetailInsight_DOC-05_PostgreSQL_Schema_V1.0.sql) retains its V1.0 filename and contents. It is byte-identical to the [warehouse migration](../../warehouse/migrations/001_initial_schema.sql).
 
 V1.3 records the approved internal calendar, the revised PB01 criterion and Sprint 1 acceptance. The V1.1 and V1.2 approved editions remain available.
+
+The [PB07 DQ11 decision](../decisions/pb07-dq11-merchandise-metrics.md) traces
+[warehouse migration 002](../../warehouse/migrations/002_dq11_merchandise_metrics.sql)
+to DOC-04 and DOC-05. The Product Owner accepted the separate corrective
+migration as part of PB07.

@@ -27,3 +27,29 @@ Record each actual working date, completed work and linked evidence, current wor
 - The Product Owner formally accepted `pb06-v1.2.0` and credited PB06 with 8 story points. [Acceptance record](acceptance-criteria.md)
 - Sprint 2 reached 8 of 29 accepted story points. With 25 accepted in Sprint 1, overall core progress reached 33 of 93.
 - The acceptance branch awaits commit and merge.
+
+## PB07 warehouse — 2026-12-29
+
+- Branched from the PB06 acceptance merge at `9b5b987`. Started PostgreSQL
+  18.7 on native ARM64. Ran the approved migration on a disposable database
+  and then initialized development with 739 historical dates.
+- Six integration tests passed, including schema constraints, view fixtures,
+  persistence and a six-row PB06 staging comparison. The comparison matched
+  PostgreSQL-generated amounts to Parquet by row ID. [Execution evidence](pb07-execution.md)
+- PB07 awaits Product Owner review. Accepted Sprint 2 progress is still 8 of 29.
+
+## PB07 DQ11 correction — 2026-12-29
+
+- Applied migration 002 on a fresh database and upgraded the existing
+  development database from 001. Repeat setup recognized both versions.
+- Six integration tests passed. The fixture retained all seven signed lines
+  for reconciliation at GBP 44.7468 and returned eligible merchandise net
+  GBP 20.2468. Final PB07 acceptance is pending.
+  [Execution evidence](pb07-execution.md)
+
+## PB07 formal acceptance
+
+- The Product Owner accepted PB07 for 5 story points, including the DQ11
+  correction in migration 002. [Acceptance record](acceptance-criteria.md)
+- Accepted progress reached 13 of 29 Sprint 2 points and 38 of 93 core project
+  points. The PB07 branch awaits commit and merge.
