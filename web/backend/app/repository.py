@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from pipeline.analytics.queries import QueryContract, by_dimension, countries, date_status, fetch, summary, top_products
+from pipeline.analytics.queries import QueryContract, by_dimension, cancellation_metrics, countries, date_status, fetch, summary, top_products
 
 
 SOURCE_METADATA_SQL = """
@@ -191,3 +191,19 @@ def countries_data(connection: Any, *, start_date: date, end_date_exclusive: dat
         }
         for item in records
     ]
+
+
+def cancellations_data(
+    connection: Any, start_date: date, end_date: date
+) -> tuple[dict[str, Any], dict[str, int]]:
+    rows = query_rows(connection, date_status(start_date, end_date))
+    if not rows:
+        raise LookupError("No active source snapshot is registered")
+    coverage = Counter(row["processing_status"] for row in rows)
+
+    metrics = query_rows(connection, cancellation_metrics(start_date, end_date))[0]
+    for field in ("cancellation_signed_gbp", "cancellation_amount_gbp"):
+        metrics[field] = money(metrics[field])
+    share = metrics["cancellation_invoice_share_percent"]
+    metrics["cancellation_invoice_share_percent"] = format(share, ".4f") if share is not None else None
+    return metrics, dict(coverage)

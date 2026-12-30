@@ -127,3 +127,27 @@ class CountriesResponse(BaseModel):
 class LivenessResponse(BaseModel):
     status: Literal["ok"]
 
+
+
+class CancellationMetrics(BaseModel):
+    cancellation_invoices: int
+    eligible_invoices: int
+    cancellation_signed_gbp: str
+    cancellation_amount_gbp: str
+    cancellation_invoice_share_percent: str | None
+
+
+class CancellationCoverage(BaseModel):
+    processed: int = 0
+    processed_empty: int = 0
+    processed_no_accepted: int = 0
+    not_processed: int = 0
+    outside_source: int = 0
+
+
+class CancellationsResponse(BaseModel):
+    currency: Literal["GBP"]
+    start_date: date
+    end_date_exclusive: date
+    metrics: CancellationMetrics
+    coverage: CancellationCoverage

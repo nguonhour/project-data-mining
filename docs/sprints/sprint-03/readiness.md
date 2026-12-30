@@ -5,14 +5,14 @@ Sprint 3 has five PBIs totaling **26 core story points**. PB10 is accepted for
 5 points. PB11's backend API and Vue/D3 overview dashboard are implemented and
 accepted for 5 points. PB12 is accepted for 8 points. Sprint 3 accepted
 progress is **18/26 SP** and overall core project acceptance is **72/93 SP**.
-PB13 and PB14 remain unstarted.
+PB13 is ready for Product Owner review and PB14 remains unstarted.
 
 | PBI | Approved scope | Points | Readiness focus |
 | --- | --- | ---: | --- |
 | PB10 | Analytical SQL grouping, summaries and filter-query contracts (F14–F15) | 5 | Define independently checkable fixtures and KPI grain; verify distinct counts at requested scope. |
 | PB11 | FastAPI overview route and Vue/D3 overview cards for sales, orders and customers (F16–F18) | 5 | Backend and responsive dashboard use actual committed warehouse values; tests, production build, date filters, states and screenshots verified. |
 | PB12 | Trend, product-ranking and country analytics endpoints and views (F19–F21) | 8 | Parameterized SQL, labels and ranking rules verified against the bounded warehouse evidence. Desktop and all 12 mobile checks passed, including the drawer correction. [PB12 evidence](pb12-execution.md) |
-| PB13 | Cancellation analytics (F22) | 3 | Verify cancellation invoice count, magnitude and documented event-ID share denominator; do not label it original-order return rate. |
+| PB13 | Cancellation analytics (F22) | 3 | Invoice count, signed amount, magnitude and distinct invoice share verified against PostgreSQL and TC22. [Execution evidence](pb13-execution.md) |
 | PB14 | Shared date/product filters and consistent loading, empty and error behavior (F23) | 5 | Define common filter contract, reset behavior, invalid-input handling and cross-chart consistency. |
 
 ## Reusable verified foundation

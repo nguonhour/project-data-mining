@@ -64,6 +64,20 @@ export interface ProductsResponse { measure: 'units' | 'amount'; measure_label: 
 export interface CountryPoint { country_name: string; eligible_lines: number; net_sales_gbp: string }
 export interface CountriesResponse { currency: 'GBP'; scope_label: 'customer_country'; start_date: string; end_date_exclusive: string; countries: CountryPoint[] }
 
+export interface CancellationsResponse {
+  currency: 'GBP'
+  start_date: string
+  end_date_exclusive: string
+  metrics: {
+    cancellation_invoices: number
+    eligible_invoices: number
+    cancellation_signed_gbp: string
+    cancellation_amount_gbp: string
+    cancellation_invoice_share_percent: string | null
+  }
+  coverage: Record<DateProcessing['status'], number>
+}
+
 async function getJson<T>(path: string, fetcher: typeof fetch = fetch): Promise<T> {
   const response = await fetcher(path, { headers: { Accept: 'application/json' } })
   const body: unknown = await response.json().catch(() => null)
@@ -92,6 +106,10 @@ export function fetchTopProducts(filters: OverviewFilters, measure: 'units' | 'a
 export function fetchCountries(filters: OverviewFilters, limit = 100, fetcher: typeof fetch = fetch): Promise<CountriesResponse> {
   const query = rangeQuery(filters); query.set('limit', String(limit))
   return getJson(`/api/v1/analytics/countries?${query}`, fetcher)
+}
+
+export function fetchCancellations(filters: OverviewFilters): Promise<CancellationsResponse> {
+  return getJson(`/api/v1/analytics/cancellations?${rangeQuery(filters)}`)
 }
 
 export async function fetchOverview(
@@ -127,12 +145,12 @@ export function addOneDay(value: string): string {
   return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth() + 1).padStart(2, '0')}-${String(utc.getUTCDate()).padStart(2, '0')}`
 }
 
-export function formatGbp(amount: string): string {
+export function formatGbp(amount: string, decimalPlaces = 2): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount)
   if (!match) return `£${amount}`
   const [, sign, whole, fraction = '00'] = match
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-  return `£${sign}${grouped}.${fraction.slice(0, 2).padEnd(2, '0')}`
+  return `£${sign}${grouped}.${fraction.slice(0, decimalPlaces).padEnd(decimalPlaces, '0')}`
 }
 
 export function formatDate(value: string): string {

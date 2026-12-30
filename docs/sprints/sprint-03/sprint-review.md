@@ -6,7 +6,7 @@ expectations, direct aggregation reconciliation on the two published dates,
 DQ11 gating, and 14 passing PB10 automated tests.
 
 Sprint 3 accepted progress is **18/26 SP** and overall core project acceptance is
-**72/93 SP**. PB13 and PB14 remain unstarted. The measured 15.605 ms warm-cache
+**72/93 SP**. PB13 is ready for Product Owner review and PB14 remains unstarted. The measured 15.605 ms warm-cache
 query execution is one database observation and is not an API p95 benchmark.
 Full-history performance remains unverified.
 
