@@ -66,3 +66,20 @@ Readiness actions:
   review.
 - Assign owners, calendar dates and review responsibilities during actual
   Sprint 4 planning; none are fabricated in this checklist.
+
+## PB15 verification status
+
+Current execution evidence and the acceptance gate are recorded in the
+[PB15 report](pb15-execution.md), [traceability matrix](test-traceability.md),
+[test results](test-results.md), [data quality report](data-quality-report.md),
+[performance report](performance-report.md), [defect register](defect-register.md)
+and [release checklist](release-readiness.md). PB15 is accepted for 8 SP
+under the approved bounded local-release scope. The Product Owner explicitly
+confirms that all five Team 15 members approved TN03/TN04 target values.
+Sprint 4 progress is 8/13 and overall core progress is 88/93. PB16 is pending
+at 5 SP.
+
+The subsequent [final verification](final-release-verification.md) completed
+179 isolated historical windows and passed the TN07 fresh checkout on the
+existing Mac. The [release checklist](release-readiness.md) records current
+decision items and supersedes the initial status above.

@@ -5,7 +5,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from pipeline.analytics.queries import QueryContract, by_dimension, cancellation_metrics, countries, date_status, fetch, summary, top_products
+from pipeline.analytics.queries import (
+    QueryContract, cancellation_metrics, countries, daily_sales_amounts,
+    date_status, fetch, summary, top_products,
+)
 
 
 SOURCE_METADATA_SQL = """
@@ -69,11 +72,10 @@ def overview_data(
     metrics = summary_rows[0]
     date_rows = None
     if start_date is not None and end_date_exclusive is not None:
-        date_rows = query_rows(connection, date_status(start_date, end_date_exclusive))
+        date_rows = query_rows(connection, date_status(start_date, end_date_exclusive, include_amounts=False))
         daily_metrics = query_rows(
             connection,
-            by_dimension(
-                "date",
+            daily_sales_amounts(
                 start_date,
                 end_date_exclusive,
                 stock_codes=stock_codes or None,
@@ -135,8 +137,8 @@ def trend_data(
     if metric not in {"gross_sales_gbp", "net_sales_gbp"}:
         raise ValueError("metric must be gross_sales_gbp or net_sales_gbp")
 
-    grouped = query_rows(connection, by_dimension("date", start_date, end_date_exclusive, stock_codes=stock_codes or None))
-    statuses = query_rows(connection, date_status(start_date, end_date_exclusive))
+    grouped = query_rows(connection, daily_sales_amounts(start_date, end_date_exclusive, stock_codes=stock_codes or None))
+    statuses = query_rows(connection, date_status(start_date, end_date_exclusive, include_amounts=False))
     values = {item["full_date"]: item[metric] for item in grouped}
     daily: list[dict[str, Any]] = []
     for item in statuses:
@@ -216,7 +218,7 @@ def countries_data(connection: Any, *, start_date: date, end_date_exclusive: dat
 def cancellations_data(
     connection: Any, start_date: date, end_date: date, stock_codes: list[str] | None = None
 ) -> tuple[dict[str, Any], dict[str, int]]:
-    rows = query_rows(connection, date_status(start_date, end_date))
+    rows = query_rows(connection, date_status(start_date, end_date, include_amounts=False))
     if not rows:
         raise LookupError("No active source snapshot is registered")
     coverage = Counter(row["processing_status"] for row in rows)

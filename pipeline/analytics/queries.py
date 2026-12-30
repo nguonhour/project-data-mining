@@ -137,10 +137,40 @@ ORDER BY {order}
     )
 
 
-def date_status(start_date: date, end_date_exclusive: date) -> QueryContract:
+def daily_sales_amounts(
+    start_date: date,
+    end_date_exclusive: date,
+    *,
+    stock_codes: tuple[str, ...] | list[str] | None = None,
+    country_names: tuple[str, ...] | list[str] | None = None,
+) -> QueryContract:
+    """Return only the monetary fields needed for Overview and Sales Trend."""
+    sql = _SCOPED_ROWS + """
+SELECT full_date,
+       COALESCE(SUM(sales_amount) FILTER (WHERE record_status = 'sale'), 0)::numeric(38,4) AS gross_sales_gbp,
+       COALESCE(-SUM(sales_amount) FILTER (WHERE record_status = 'cancellation'), 0)::numeric(38,4) AS cancellation_amount_gbp,
+       COALESCE(SUM(sales_amount) FILTER (WHERE record_status IN ('sale','cancellation')), 0)::numeric(38,4) AS net_sales_gbp
+FROM scoped
+WHERE dq11_review_status = 'clear'
+GROUP BY full_date
+ORDER BY full_date
+"""
+    return QueryContract(
+        "daily_sales_amounts", sql,
+        _validate_scope(start_date, end_date_exclusive, stock_codes, country_names),
+    )
+
+
+def date_status(
+    start_date: date, end_date_exclusive: date, *, include_amounts: bool = True,
+) -> QueryContract:
     """Classify each date as processed, processed empty, rejected-only, or not processed."""
     scope = _validate_scope(start_date, end_date_exclusive, None, None)
-    sql = """
+    amounts = """
+       , dly.gross_sales_gbp, dly.cancellation_amount_gbp, dly.net_sales_gbp
+""" if include_amounts else ""
+    daily_join = "LEFT JOIN retail_dw.v_daily_sales dly ON dly.full_date = d.full_date" if include_amounts else ""
+    sql = f"""
 WITH active_source AS (
     SELECT snapshot_id, first_event_date, end_event_date
     FROM retail_control.source_snapshot
@@ -173,14 +203,12 @@ SELECT d.full_date,
        END AS processing_status,
        COALESCE(c.input_rows, 0)::bigint AS input_rows,
        COALESCE(c.accepted_rows, 0)::bigint AS accepted_rows,
-       COALESCE(c.quarantined_rows, 0)::bigint AS quarantined_rows,
-       dly.gross_sales_gbp,
-       dly.cancellation_amount_gbp,
-       dly.net_sales_gbp
+       COALESCE(c.quarantined_rows, 0)::bigint AS quarantined_rows
+       {amounts}
 FROM requested_dates d
 CROSS JOIN active_source s
 LEFT JOIN committed c ON c.snapshot_id = s.snapshot_id AND c.full_date = d.full_date
-LEFT JOIN retail_dw.v_daily_sales dly ON dly.full_date = d.full_date
+{daily_join}
 ORDER BY d.full_date
 """
     return QueryContract("date_status", sql, scope)

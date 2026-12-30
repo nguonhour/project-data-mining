@@ -21,3 +21,14 @@ The Product Owner accepted V1.1 and the V1.2 management revision. V1.3 records t
 The [approved internal calendar](project-calendar.md) starts 2026-12-06 and targets 2027-01-02. The lecturer's submission deadline is unconfirmed. Delivery consists of the GitHub repository, final PDF report, presentation slides and live system demonstration. The presentation is 15 minutes including the live demo.
 
 Sprint 1 implementation acceptance is complete at 25/25 points. The Review, Retrospective and administrative closure are pending. See the [closure report](../sprints/sprint-01/closure-report.md).
+
+## PB15 final acceptance decision
+
+The Product Owner formally accepted PB15 for 8 SP and explicitly confirmed
+that all five Team 15 members approved TN03 (≤300 seconds for the documented
+50,000-row transform after Spark startup) and TN04 (local HTTP API p95
+≤3,000 ms under documented conditions). Measured results were 4.752 seconds
+and 458.33 ms overall p95, respectively; all five routes met TN04. Sprint 4
+accepted progress is 8/13 SP and overall core acceptance is 88/93 SP. PB16
+remains pending at 5 SP. The accepted release scope is 179/739 windows, with
+560 deferred; approved limitations remain documented in the PB15 report.

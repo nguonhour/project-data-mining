@@ -10,7 +10,7 @@ import re
 import subprocess
 import unittest
 
-from pipeline.analytics.queries import by_dimension, date_status, summary
+from pipeline.analytics.queries import by_dimension, daily_sales_amounts, date_status, summary
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,6 +111,26 @@ class PB10ExistingWarehouseTests(unittest.TestCase):
         row = _psql(_render(summary(date(2009, 12, 3), date(2009, 12, 4))) + ";\n")[0].split("|")
         self.assertEqual(row[:3], ["0", "0", "0"])
         self.assertEqual(row[3:7], ["0.0000", "0.0000", "0.0000", "0.0000"])
+
+    def test_chart_amounts_and_lightweight_coverage_match_warehouse(self):
+        start, end = date(2009, 12, 1), date(2009, 12, 4)
+        with_amounts = _psql(_render(date_status(start, end)) + ";")
+        coverage = _psql(_render(date_status(start, end, include_amounts=False)) + ";")
+        self.assertEqual(coverage, ["|".join(row.split("|")[:5]) for row in with_amounts])
+
+        for codes in (None, ["85123A"], ["PB15-NO-MATCH"]):
+            with self.subTest(codes=codes):
+                chart = _psql(_render(daily_sales_amounts(start, end, stock_codes=codes)) + ";")
+                predicate = "" if codes is None else " AND stock_code = " + _literal(codes[0])
+                direct = _psql("""
+                    SELECT full_date,
+                           COALESCE(SUM(sales_amount) FILTER (WHERE record_status = 'sale'), 0)::numeric(38,4),
+                           COALESCE(-SUM(sales_amount) FILTER (WHERE record_status = 'cancellation'), 0)::numeric(38,4),
+                           COALESCE(SUM(sales_amount) FILTER (WHERE record_status IN ('sale','cancellation')), 0)::numeric(38,4)
+                    FROM retail_dw.v_active_sales
+                    WHERE full_date >= '2009-12-01' AND full_date < '2009-12-04'
+                """ + predicate + " GROUP BY full_date ORDER BY full_date;")
+                self.assertEqual(chart, direct)
 
     def test_product_and_country_filters_are_applied_before_aggregation(self):
         product = _psql(_render(summary(

@@ -147,11 +147,14 @@ Sprint 2 acceptance and administrative status are summarized in the
 [acceptance report](docs/sprints/sprint-02/acceptance-report.md) and
 [closure report](docs/sprints/sprint-02/closure-report.md). The Product Owner
 has accepted PB10–PB14. Sprint 3 accepted progress is 26/26 and overall core
-acceptance is 80/93. Remaining core work is PB15 system testing (8 SP) and
-PB16 final report, presentation and demonstration (5 SP). Full-history replay,
-system-scale performance and API p95 remain unverified; the one 15.605 ms
-warm-cache SQL observation is not an API p95 benchmark. Optional machine
-learning remains outside core scope. See the
+acceptance was 80/93 entering Sprint 4. PB15 is formally accepted for 8 SP;
+current core acceptance is 88/93 and Sprint 4 acceptance is 8/13. PB15
+verified 179 historical windows in isolation and a fresh checkout on the
+existing Mac. The expanded warehouse API sample measured 458.33 ms p95 after
+remediation against the approved 3-second target. The remaining 560 windows,
+independent machine verification, cold-start/concurrent/full-history
+performance and normal midnight scheduling remain unverified. PB16 (5 SP)
+remains pending. Optional machine learning remains outside core scope. See the
 [Sprint 3 backlog](docs/sprints/sprint-03/backlog.md) and
 [PB10 evidence](docs/sprints/sprint-03/pb10-execution.md),
 [PB12 evidence](docs/sprints/sprint-03/pb12-execution.md), and
