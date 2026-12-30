@@ -76,6 +76,54 @@ class OverviewResponse(BaseModel):
     date_processing: list[DateProcessing] | None
 
 
+class TrendPoint(BaseModel):
+    period_start: date
+    status: Literal["processed", "processed_empty", "processed_no_accepted", "not_processed", "outside_source", "partially_processed"]
+    amount_gbp: str | None
+    processed_dates: int
+    unprocessed_dates: int
+
+
+class TrendResponse(BaseModel):
+    metric: Literal["gross_sales_gbp", "net_sales_gbp"]
+    granularity: Literal["day", "month"]
+    currency: Literal["GBP"]
+    start_date: date
+    end_date_exclusive: date
+    points: list[TrendPoint]
+
+
+class ProductPoint(BaseModel):
+    rank: int
+    stock_code: str
+    description: str | None
+    sale_units: int
+    gross_sales_gbp: str
+
+
+class ProductsResponse(BaseModel):
+    measure: Literal["units", "amount"]
+    measure_label: str
+    currency: Literal["GBP"]
+    start_date: date
+    end_date_exclusive: date
+    products: list[ProductPoint]
+
+
+class CountryPoint(BaseModel):
+    country_name: str
+    eligible_lines: int
+    net_sales_gbp: str
+
+
+class CountriesResponse(BaseModel):
+    currency: Literal["GBP"]
+    scope_label: Literal["customer_country"]
+    start_date: date
+    end_date_exclusive: date
+    countries: list[CountryPoint]
+
+
 class LivenessResponse(BaseModel):
     status: Literal["ok"]
 

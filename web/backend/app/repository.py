@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from pipeline.analytics.queries import QueryContract, date_status, fetch, summary
+from pipeline.analytics.queries import QueryContract, by_dimension, countries, date_status, fetch, summary, top_products
 
 
 SOURCE_METADATA_SQL = """
@@ -98,3 +99,95 @@ def overview_data(
             for item in date_rows
         ]
     return source, metrics, date_rows
+
+
+def trend_data(
+    connection: Any,
+    *,
+    start_date: date,
+    end_date_exclusive: date,
+    granularity: str,
+    metric: str,
+) -> list[dict[str, Any]]:
+    """Build ordered daily/monthly points from PB10 date groups and batch state."""
+    if granularity not in {"day", "month"}:
+        raise ValueError("granularity must be day or month")
+    if metric not in {"gross_sales_gbp", "net_sales_gbp"}:
+        raise ValueError("metric must be gross_sales_gbp or net_sales_gbp")
+
+    grouped = query_rows(connection, by_dimension("date", start_date, end_date_exclusive))
+    statuses = query_rows(connection, date_status(start_date, end_date_exclusive))
+    values = {item["full_date"]: item[metric] for item in grouped}
+    daily: list[dict[str, Any]] = []
+    for item in statuses:
+        status = item["processing_status"]
+        amount = None
+        if status in {"processed", "processed_empty", "processed_no_accepted"}:
+            amount = money(values.get(item["full_date"], Decimal("0")))
+        daily.append({
+            "period_start": item["full_date"],
+            "status": status,
+            "amount_gbp": amount,
+            "processed_dates": int(status in {"processed", "processed_empty", "processed_no_accepted"}),
+            "unprocessed_dates": int(status in {"not_processed", "outside_source"}),
+        })
+    if granularity == "day":
+        return daily
+
+    months: dict[date, list[dict[str, Any]]] = defaultdict(list)
+    for item in daily:
+        months[item["period_start"].replace(day=1)].append(item)
+
+    monthly: list[dict[str, Any]] = []
+    for period_start, points in sorted(months.items()):
+        states = [point["status"] for point in points]
+        processed_count = sum(point["processed_dates"] for point in points)
+        unprocessed_count = sum(point["unprocessed_dates"] for point in points)
+        amount = None
+        if processed_count:
+            total = sum((Decimal(point["amount_gbp"]) for point in points if point["amount_gbp"] is not None), Decimal("0"))
+            amount = money(total)
+        if unprocessed_count and processed_count:
+            status = "partially_processed"
+        elif unprocessed_count:
+            status = "outside_source" if all(state == "outside_source" for state in states) else "not_processed"
+        elif all(state == "processed_empty" for state in states):
+            status = "processed_empty"
+        elif all(state == "processed_no_accepted" for state in states):
+            status = "processed_no_accepted"
+        else:
+            status = "processed"
+        monthly.append({
+            "period_start": period_start,
+            "status": status,
+            "amount_gbp": amount,
+            "processed_dates": processed_count,
+            "unprocessed_dates": unprocessed_count,
+        })
+    return monthly
+
+
+def top_products_data(connection: Any, *, measure: str, start_date: date, end_date_exclusive: date, limit: int) -> list[dict[str, Any]]:
+    records = query_rows(connection, top_products(measure, start_date, end_date_exclusive, limit=limit))
+    return [
+        {
+            "rank": index,
+            "stock_code": item["stock_code"],
+            "description": item["description"],
+            "sale_units": item["sale_units"],
+            "gross_sales_gbp": money(item["gross_sales_gbp"]),
+        }
+        for index, item in enumerate(records, start=1)
+    ]
+
+
+def countries_data(connection: Any, *, start_date: date, end_date_exclusive: date, limit: int = 100) -> list[dict[str, Any]]:
+    records = query_rows(connection, countries(start_date, end_date_exclusive, limit=limit))
+    return [
+        {
+            "country_name": item["country_name"],
+            "eligible_lines": item["eligible_lines"],
+            "net_sales_gbp": money(item["net_sales_gbp"]),
+        }
+        for item in records
+    ]

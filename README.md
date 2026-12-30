@@ -1,6 +1,6 @@
 # RetailInsight
 
-RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1 and Sprint 2 implementation have Product Owner acceptance. The local historical batch pipeline and warehouse publication foundation are implemented. PB11's read-only FastAPI backend and Vue/D3 overview dashboard are accepted by the Product Owner.
+RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1 and Sprint 2 implementation have Product Owner acceptance. The local historical batch pipeline and warehouse publication foundation are implemented. The Product Owner has accepted the FastAPI and Vue/D3 overview dashboard and the PB12 trend, product and customer-country analytics pages.
 
 ## Project baseline
 
@@ -146,10 +146,11 @@ a run. Full-history replay and distributed deployment remain unverified. The
 Sprint 2 acceptance and administrative status are summarized in the
 [acceptance report](docs/sprints/sprint-02/acceptance-report.md) and
 [closure report](docs/sprints/sprint-02/closure-report.md). The Product Owner
-has accepted PB10 and PB11 for 10 points; Sprint 3 progress is 10/26 and
-overall core acceptance is 64/93. PB12–PB14 have not started. See the
+has accepted PB10, PB11 and PB12. Sprint 3 accepted progress is 18/26
+and overall core acceptance is 72/93. PB13 and PB14 remain pending. See the
 [Sprint 3 backlog](docs/sprints/sprint-03/backlog.md) and
-[PB10 evidence](docs/sprints/sprint-03/pb10-execution.md).
+[PB10 evidence](docs/sprints/sprint-03/pb10-execution.md),
+[PB12 evidence](docs/sprints/sprint-03/pb12-execution.md).
 [PB11 backend setup](infra/backend/README.md) starts the local read-only API;
 open Swagger UI at `http://localhost:8088/docs`.
 [Documentation index](docs/README.md)

@@ -44,6 +44,56 @@ export interface OverviewFilters {
   endDateExclusive: string
 }
 
+export interface TrendPoint {
+  period_start: string
+  status: 'processed' | 'processed_empty' | 'processed_no_accepted' | 'not_processed' | 'outside_source' | 'partially_processed'
+  amount_gbp: string | null
+  processed_dates: number
+  unprocessed_dates: number
+}
+export interface TrendResponse {
+  metric: 'gross_sales_gbp' | 'net_sales_gbp'
+  granularity: 'day' | 'month'
+  currency: 'GBP'
+  start_date: string
+  end_date_exclusive: string
+  points: TrendPoint[]
+}
+export interface ProductPoint { rank: number; stock_code: string; description: string | null; sale_units: number; gross_sales_gbp: string }
+export interface ProductsResponse { measure: 'units' | 'amount'; measure_label: string; currency: 'GBP'; start_date: string; end_date_exclusive: string; products: ProductPoint[] }
+export interface CountryPoint { country_name: string; eligible_lines: number; net_sales_gbp: string }
+export interface CountriesResponse { currency: 'GBP'; scope_label: 'customer_country'; start_date: string; end_date_exclusive: string; countries: CountryPoint[] }
+
+async function getJson<T>(path: string, fetcher: typeof fetch = fetch): Promise<T> {
+  const response = await fetcher(path, { headers: { Accept: 'application/json' } })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const objectBody = typeof body === 'object' && body !== null ? body as { error?: { message?: string } } : null
+    const message = objectBody?.error?.message
+    throw new Error(message || `Analytics service returned HTTP ${response.status}.`)
+  }
+  if (!body) throw new Error('The analytics service returned an empty response.')
+  return body as T
+}
+
+function rangeQuery(filters: OverviewFilters): URLSearchParams {
+  const query = new URLSearchParams({ start_date: filters.startDate, end_date: filters.endDateExclusive })
+  return query
+}
+
+export function fetchTrend(filters: OverviewFilters, granularity: 'day' | 'month' = 'day', metric: TrendResponse['metric'] = 'net_sales_gbp', fetcher: typeof fetch = fetch): Promise<TrendResponse> {
+  const query = rangeQuery(filters); query.set('granularity', granularity); query.set('metric', metric)
+  return getJson(`/api/v1/analytics/sales-trend?${query}`, fetcher)
+}
+export function fetchTopProducts(filters: OverviewFilters, measure: 'units' | 'amount' = 'units', limit = 10, fetcher: typeof fetch = fetch): Promise<ProductsResponse> {
+  const query = rangeQuery(filters); query.set('measure', measure); query.set('limit', String(limit))
+  return getJson(`/api/v1/analytics/top-products?${query}`, fetcher)
+}
+export function fetchCountries(filters: OverviewFilters, limit = 100, fetcher: typeof fetch = fetch): Promise<CountriesResponse> {
+  const query = rangeQuery(filters); query.set('limit', String(limit))
+  return getJson(`/api/v1/analytics/countries?${query}`, fetcher)
+}
+
 export async function fetchOverview(
   filters?: OverviewFilters,
   fetcher: typeof fetch = fetch,

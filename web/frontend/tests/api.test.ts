@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addOneDay, fetchOverview, formatGbp } from '../src/api'
+import { addOneDay, fetchCountries, fetchOverview, fetchTopProducts, fetchTrend, formatGbp } from '../src/api'
 import { apiResponse, overviewFixture } from './fixtures'
 
 describe('overview API client', () => {
@@ -29,5 +29,19 @@ describe('overview API client', () => {
       json: async () => ({ error: { message: 'Analytical data is temporarily unavailable.' } }),
     })
     await expect(fetchOverview(undefined, failed)).rejects.toThrow('Analytical data is temporarily unavailable.')
+  })
+
+  it('requests daily and monthly trends with the selected half-open date range', async () => {
+    const fetcher = vi.fn().mockResolvedValue(apiResponse(overviewFixture))
+    await fetchTrend({ startDate: '2009-12-01', endDateExclusive: '2009-12-03' }, 'month', 'gross_sales_gbp', fetcher)
+    expect(fetcher.mock.calls[0][0]).toBe('/api/v1/analytics/sales-trend?start_date=2009-12-01&end_date=2009-12-03&granularity=month&metric=gross_sales_gbp')
+  })
+
+  it('requests bounded product rankings and customer-country results', async () => {
+    const fetcher = vi.fn().mockResolvedValue(apiResponse(overviewFixture))
+    await fetchTopProducts({ startDate: '2009-12-01', endDateExclusive: '2009-12-03' }, 'amount', 5, fetcher)
+    await fetchCountries({ startDate: '2009-12-01', endDateExclusive: '2009-12-03' }, 25, fetcher)
+    expect(fetcher.mock.calls[0][0]).toContain('/api/v1/analytics/top-products?start_date=2009-12-01&end_date=2009-12-03&measure=amount&limit=5')
+    expect(fetcher.mock.calls[1][0]).toContain('/api/v1/analytics/countries?start_date=2009-12-01&end_date=2009-12-03&limit=25')
   })
 })

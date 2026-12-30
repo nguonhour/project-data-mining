@@ -14,7 +14,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from .config import Settings
 from .db import create_pool, read_connection
-from .repository import overview_data
+from .repository import countries_data, overview_data, top_products_data, trend_data
 from .schemas import (
     ErrorResponse,
     FilterScope,
@@ -23,6 +23,9 @@ from .schemas import (
     OverviewMetrics,
     OverviewResponse,
     SourceMetadata,
+    TrendResponse,
+    ProductsResponse,
+    CountriesResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -166,6 +169,48 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
             metrics=OverviewMetrics(**metrics),
             date_processing=date_processing,
         )
+
+    def validate_range(start_date: date, end_date_exclusive: date) -> None:
+        if start_date >= end_date_exclusive:
+            raise ApiFailure(422, "invalid_date_range", "start_date must be earlier than the exclusive end_date.")
+        if (end_date_exclusive - start_date).days > 740:
+            raise ApiFailure(422, "date_range_too_large", "The selected date range cannot exceed 740 days.")
+
+    @application.get("/api/v1/analytics/sales-trend", response_model=TrendResponse, responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}, tags=["analytics"], summary="Daily or monthly committed sales trend")
+    def sales_trend(
+        start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
+        end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
+        granularity: str = Query(default="day", pattern="^(day|month)$"),
+        metric: str = Query(default="net_sales_gbp", pattern="^(gross_sales_gbp|net_sales_gbp)$"),
+        connection: psycopg.Connection = Depends(database_connection),
+    ) -> TrendResponse:
+        validate_range(start_date, end_date)
+        points = trend_data(connection, start_date=start_date, end_date_exclusive=end_date, granularity=granularity, metric=metric)
+        return TrendResponse(metric=metric, granularity=granularity, currency="GBP", start_date=start_date, end_date_exclusive=end_date, points=points)
+
+    @application.get("/api/v1/analytics/top-products", response_model=ProductsResponse, responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}, tags=["analytics"], summary="Rank products by sale units or gross sales")
+    def products(
+        start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
+        end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
+        measure: str = Query(default="units", pattern="^(units|amount)$"),
+        limit: int = Query(default=10, ge=1, le=50),
+        connection: psycopg.Connection = Depends(database_connection),
+    ) -> ProductsResponse:
+        validate_range(start_date, end_date)
+        records = top_products_data(connection, measure=measure, start_date=start_date, end_date_exclusive=end_date, limit=limit)
+        label = "Sale units" if measure == "units" else "Gross sales (GBP)"
+        return ProductsResponse(measure=measure, measure_label=label, currency="GBP", start_date=start_date, end_date_exclusive=end_date, products=records)
+
+    @application.get("/api/v1/analytics/countries", response_model=CountriesResponse, responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}, tags=["analytics"], summary="Net sales by customer country")
+    def country_analytics(
+        start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
+        end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
+        limit: int = Query(default=100, ge=1, le=100),
+        connection: psycopg.Connection = Depends(database_connection),
+    ) -> CountriesResponse:
+        validate_range(start_date, end_date)
+        records = countries_data(connection, start_date=start_date, end_date_exclusive=end_date, limit=limit)
+        return CountriesResponse(currency="GBP", scope_label="customer_country", start_date=start_date, end_date_exclusive=end_date, countries=records)
 
     return application
 

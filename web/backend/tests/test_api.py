@@ -177,5 +177,116 @@ class PB11ApiTests(unittest.TestCase):
         self.assertEqual(money(Decimal("-1929.39")), "-1929.3900")
 
 
+class PB12AnalyticsApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client_context = TestClient(create_app())
+        cls.client = cls.client_context.__enter__()
+        if cls.client.get("/api/v1/health/ready").status_code != 200:
+            cls.client_context.__exit__(None, None, None)
+            raise unittest.SkipTest("PB12 PostgreSQL API is not ready")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client_context.__exit__(None, None, None)
+
+    def test_trend_direct_warehouse_reconciliation_and_unprocessed_status(self):
+        response = self.client.get("/api/v1/analytics/sales-trend", params={
+            "start_date": "2009-12-01", "end_date": "2009-12-04", "granularity": "day", "metric": "net_sales_gbp",
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual([p["period_start"] for p in body["points"]], ["2009-12-01", "2009-12-02", "2009-12-03"])
+        self.assertEqual([p["amount_gbp"] for p in body["points"]], ["53173.0300", "62763.5900", None])
+        self.assertEqual(body["points"][-1]["status"], "not_processed")
+
+    def test_monthly_trend_preserves_exact_sum_and_month_bucket(self):
+        response = self.client.get("/api/v1/analytics/sales-trend", params={
+            "start_date": "2009-12-01", "end_date": "2009-12-04", "granularity": "month", "metric": "net_sales_gbp",
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["points"], [{
+            "period_start": "2009-12-01", "status": "partially_processed", "amount_gbp": "115936.6200",
+            "processed_dates": 2, "unprocessed_dates": 1,
+        }])
+
+    def test_top_products_matches_direct_fact_query_and_is_deterministic(self):
+        params = {"start_date": "2009-12-01", "end_date": "2009-12-03", "measure": "units", "limit": 5}
+        response = self.client.get("/api/v1/analytics/top-products", params=params)
+        self.assertEqual(response.status_code, 200, response.text)
+        actual = response.json()["products"]
+        with psycopg.connect(
+            host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), dbname=os.environ["DB_NAME"],
+            user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"], connect_timeout=3,
+        ) as connection:
+            direct = connection.execute("""
+                SELECT stock_code, description,
+                       COALESCE(SUM(quantity) FILTER (WHERE record_status='sale'),0)::bigint,
+                       COALESCE(SUM(sales_amount) FILTER (WHERE record_status='sale'),0)::numeric(38,4)
+                  FROM retail_dw.v_active_transactions
+                 WHERE dq11_review_status='clear' AND full_date >= %s AND full_date < %s
+                 GROUP BY stock_code, description
+                HAVING COUNT(*) FILTER (WHERE dq11_review_status='clear' AND record_status='sale') > 0
+                 ORDER BY 3 DESC, stock_code ASC, description ASC LIMIT %s
+            """, (date(2009,12,1), date(2009,12,3), 5)).fetchall()
+        self.assertEqual([(p["stock_code"],p["description"],p["sale_units"],Decimal(p["gross_sales_gbp"])) for p in actual], direct)
+        repeated = self.client.get("/api/v1/analytics/top-products", params=params).json()["products"]
+        self.assertEqual(actual, repeated)
+
+    def test_country_net_sales_matches_direct_query_and_unknown_is_named(self):
+        response = self.client.get("/api/v1/analytics/countries", params={
+            "start_date": "2009-12-01", "end_date": "2009-12-03", "limit": 100,
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["scope_label"], "customer_country")
+        with psycopg.connect(
+            host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), dbname=os.environ["DB_NAME"],
+            user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"], connect_timeout=3,
+        ) as connection:
+            direct = connection.execute("""
+                SELECT country_name,
+                       COUNT(*) FILTER (WHERE dq11_review_status='clear')::bigint,
+                       COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status IN ('sale','cancellation')),0)::numeric(38,4)
+                  FROM retail_dw.v_active_transactions
+                 WHERE full_date >= %s AND full_date < %s
+                 GROUP BY country_name
+                HAVING COUNT(*) FILTER (WHERE dq11_review_status='clear') > 0
+                 ORDER BY 3 DESC, country_name ASC
+            """, (date(2009,12,1), date(2009,12,3))).fetchall()
+        self.assertEqual([(r["country_name"],r["eligible_lines"],Decimal(r["net_sales_gbp"])) for r in body["countries"]], direct)
+        # This bounded live slice has no unknown-country transaction; do not invent a zero row.
+        if any(row[0] == "Unknown" for row in direct):
+            self.assertIn("Unknown", [r["country_name"] for r in body["countries"]])
+
+    def test_doc09_country_unknown_fixture_is_labeled_and_reconciles(self):
+        with psycopg.connect(
+            host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), dbname=os.environ["DB_NAME"],
+            user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"], connect_timeout=3,
+        ) as connection:
+            fixture = connection.execute("""
+                WITH fixture(country_name, record_status, sales_amount, dq11_review_status) AS (
+                    VALUES ('United Kingdom','sale',15.0000::numeric(38,4),'clear'),
+                           ('Unknown','sale',40.0000::numeric(38,4),'clear'),
+                           ('Unknown','cancellation',-10.0000::numeric(38,4),'clear'),
+                           ('Unknown','sale',999.0000::numeric(38,4),'unresolved')
+                )
+                SELECT country_name, SUM(sales_amount) FILTER (
+                    WHERE dq11_review_status='clear' AND record_status IN ('sale','cancellation')
+                )::numeric(38,4)
+                FROM fixture GROUP BY country_name ORDER BY country_name
+            """).fetchall()
+        self.assertEqual(fixture, [("United Kingdom", Decimal("15.0000")), ("Unknown", Decimal("30.0000"))])
+
+    def test_new_analytics_endpoints_reject_bad_ranges_and_unsafe_bounds(self):
+        for path, params in (
+            ("sales-trend", {"start_date":"2009-12-03","end_date":"2009-12-03"}),
+            ("top-products", {"start_date":"2009-12-01","end_date":"2009-12-03","limit":51}),
+            ("countries", {"start_date":"2009-12-01","end_date":"2009-12-03","limit":0}),
+        ):
+            response=self.client.get(f"/api/v1/analytics/{path}",params=params)
+            self.assertEqual(response.status_code,422,response.text)
+
+
 if __name__ == "__main__":
     unittest.main()

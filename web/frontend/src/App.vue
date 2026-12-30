@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import SalesChart from './components/SalesChart.vue'
+import TrendPage from './components/TrendPage.vue'
+import ProductsPage from './components/ProductsPage.vue'
+import CountriesPage from './components/CountriesPage.vue'
 import { addOneDay, fetchOverview, formatDate, formatGbp } from './api'
 import type { OverviewResponse } from './api'
 
@@ -11,7 +14,50 @@ const overview = ref<OverviewResponse | null>(null)
 const startDate = ref('')
 const endDate = ref('')
 const mobileNavOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+let mobileLayout: MediaQueryList | undefined
+
+async function openNavigation() {
+  mobileNavOpen.value = true
+  await nextTick()
+  closeButton.value?.focus()
+}
+
+async function closeNavigation() {
+  if (!mobileNavOpen.value) return
+  mobileNavOpen.value = false
+  await nextTick()
+  menuButton.value?.focus()
+}
+
+function onLayoutChange(event: MediaQueryListEvent) {
+  if (!event.matches && mobileNavOpen.value) {
+    mobileNavOpen.value = false
+    void nextTick(() => document.querySelector<HTMLElement>('.nav-link.active')?.focus())
+  }
+}
+
+function onDrawerKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    void closeNavigation()
+  }
+  if (event.key !== 'Tab') return
+  const controls = (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button, a[href]')
+  const first = controls[0]
+  const last = controls[controls.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 const hasLoadedRange = ref(false)
+const activePage = ref<'overview'|'sales'|'products'|'countries'>('overview')
+const pageTitle = computed(() => ({ overview: 'Overview', sales: 'Sales analytics', products: 'Product analytics', countries: 'Country analytics' })[activePage.value])
 
 const days = computed(() => overview.value?.date_processing ?? [])
 const processedDays = computed(() => days.value.filter(day => day.status === 'processed'))
@@ -76,7 +122,12 @@ function applyDateRange() {
   void load({ startDate: startDate.value, endDateExclusive: endDate.value })
 }
 
-onMounted(() => { void load(undefined, true) })
+onMounted(() => {
+  mobileLayout = window.matchMedia?.('(max-width: 780px)')
+  mobileLayout?.addEventListener('change', onLayoutChange)
+  void load(undefined, true)
+})
+onBeforeUnmount(() => mobileLayout?.removeEventListener('change', onLayoutChange))
 
 function metricCards(data: OverviewResponse) {
   return [
@@ -92,17 +143,21 @@ function metricCards(data: OverviewResponse) {
 
 <template>
   <div class="app-shell">
-    <aside class="sidebar" :class="{ 'sidebar-open': mobileNavOpen }">
-      <a class="brand" href="#overview" aria-label="RetailInsight home">
+    <div v-if="mobileNavOpen" class="drawer-backdrop" aria-hidden="true" @click="closeNavigation" />
+    <aside id="site-navigation" class="sidebar" :class="{ 'sidebar-open': mobileNavOpen }"
+      :role="mobileNavOpen ? 'dialog' : undefined" :aria-modal="mobileNavOpen || undefined"
+      :aria-label="mobileNavOpen ? 'Navigation' : undefined" @keydown="mobileNavOpen && onDrawerKey($event)">
+      <button v-if="mobileNavOpen" ref="closeButton" class="drawer-close" type="button" aria-label="Close navigation" @click="closeNavigation">×</button>
+      <a class="brand" href="#overview" aria-label="RetailInsight home" @click="activePage = 'overview'; closeNavigation()">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3M2 19h20M3 7l5-3 5 5 7-7" /></svg></span>
         <span>Retail<span>Insight</span><small>RETAIL INTELLIGENCE</small></span>
       </a>
       <div class="nav-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
-        <a class="nav-link active" href="#overview" aria-current="page"><span class="nav-icon">▦</span>Overview</a>
-        <span class="nav-link nav-future" title="Planned for a later PBI"><span class="nav-icon">◫</span>Sales analytics <small>Later</small></span>
-        <span class="nav-link nav-future" title="Planned for a later PBI"><span class="nav-icon">◇</span>Product analytics <small>Later</small></span>
-        <span class="nav-link nav-future" title="Planned for a later PBI"><span class="nav-icon">◎</span>Customers <small>Later</small></span>
+        <a class="nav-link" :class="{active:activePage==='overview'}" :aria-current="activePage === 'overview' ? 'page' : undefined" href="#overview" @click="activePage='overview';closeNavigation()"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a>
+        <a class="nav-link" :class="{active:activePage==='sales'}" :aria-current="activePage === 'sales' ? 'page' : undefined" href="#sales" @click="activePage='sales';closeNavigation()"><span class="nav-icon" aria-hidden="true">◫</span>Sales analytics</a>
+        <a class="nav-link" :class="{active:activePage==='products'}" :aria-current="activePage === 'products' ? 'page' : undefined" href="#products" @click="activePage='products';closeNavigation()"><span class="nav-icon" aria-hidden="true">◇</span>Product analytics</a>
+        <a class="nav-link" :class="{active:activePage==='countries'}" :aria-current="activePage === 'countries' ? 'page' : undefined" href="#countries" @click="activePage='countries';closeNavigation()"><span class="nav-icon" aria-hidden="true">◎</span>Country analytics</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="data-note"><span class="pulse" />Historical data<br /><strong>Warehouse connected</strong></div>
@@ -110,16 +165,16 @@ function metricCards(data: OverviewResponse) {
       </div>
     </aside>
 
-    <main id="overview" class="main-content">
+    <main id="overview" class="main-content" :inert="mobileNavOpen">
       <header class="topbar">
-        <button class="mobile-menu" aria-label="Toggle navigation" @click="mobileNavOpen = !mobileNavOpen">☰</button>
-        <div class="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div>
+        <button ref="menuButton" class="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="site-navigation" :aria-expanded="mobileNavOpen" @click="openNavigation">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong>{{ pageTitle }}</strong></div>
         <div class="topbar-right"><span class="environment-tag"><i />Live warehouse</span><span class="avatar">RI</span></div>
       </header>
 
       <div class="page-wrap">
         <section class="page-heading">
-          <div><p class="eyebrow">RETAIL PERFORMANCE</p><h1>Overview</h1><p class="subheading">A clear view of committed sales activity across your historical data.</p></div>
+          <div><p class="eyebrow">RETAIL PERFORMANCE</p><h1>{{ pageTitle }}</h1><p class="subheading">A clear view of committed sales activity across your historical data.</p></div>
           <div class="range-chip"><span class="calendar-icon">▦</span><span>{{ rangeLabel }}</span><span class="range-caret">⌄</span></div>
         </section>
 
@@ -137,7 +192,11 @@ function metricCards(data: OverviewResponse) {
         <div v-else-if="error && !overview" class="state-panel error-panel" role="alert"><span class="state-symbol">!</span><div><strong>Analytics could not be loaded</strong><p>{{ error }}</p><button class="retry-button" @click="load(undefined, true)">Try again</button></div></div>
         <template v-else-if="overview">
           <div v-if="error" class="inline-error" role="alert"><strong>Could not update the reporting period.</strong> {{ error }} <button @click="error = ''" aria-label="Dismiss error">×</button></div>
-          <div v-if="unprocessedDays.length" class="coverage-alert" role="status"><span>◷</span><div><strong>{{ unprocessedDays.length }} date{{ unprocessedDays.length === 1 ? '' : 's' }} in this range {{ unprocessedDays.length === 1 ? 'is' : 'are' }} not processed</strong><p>Those dates are not shown as zero sales. Current totals include committed records only.</p></div></div>
+          <div v-if="unprocessedDays.length" class="coverage-alert" role="status"><span>◷</span><div><strong><template v-if="days.some(day => day.status.startsWith('processed'))">Partially processed range. </template>{{ unprocessedDays.length }} date{{ unprocessedDays.length === 1 ? '' : 's' }} in this range {{ unprocessedDays.length === 1 ? 'is' : 'are' }} not processed</strong><p>Those dates are not shown as zero sales. Current totals include committed records only.</p></div></div>
+          <TrendPage v-if="activePage==='sales'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
+          <ProductsPage v-else-if="activePage==='products'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
+          <CountriesPage v-else-if="activePage==='countries'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
+          <template v-else>
           <div v-if="emptyDays.length" class="empty-day-alert" role="status"><span>✓</span><div><strong>{{ emptyDays.length }} processed date{{ emptyDays.length === 1 ? '' : 's' }} had no source records</strong><p>These are completed empty windows, separate from dates that have not been processed.</p></div></div>
 
           <section class="metric-grid" aria-label="Overview metrics">
@@ -164,6 +223,7 @@ function metricCards(data: OverviewResponse) {
             </article>
           </section>
           <footer class="page-footer"><span>RetailInsight · Historical retail data · GBP</span><span>Source: active committed warehouse snapshot</span></footer>
+          </template>
         </template>
       </div>
     </main>

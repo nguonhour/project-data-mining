@@ -186,6 +186,70 @@ ORDER BY d.full_date
     return QueryContract("date_status", sql, scope)
 
 
+def top_products(
+    measure: str,
+    start_date: date,
+    end_date_exclusive: date,
+    *,
+    limit: int = 10,
+) -> QueryContract:
+    """Rank DQ11-clear products by sale units or gross sale amount.
+
+    Ties use stock code then description in ascending order so repeated calls
+    return the same order. The SQL result is bounded by ``limit``.
+    """
+    if measure not in {"units", "amount"}:
+        raise ValueError("measure must be 'units' or 'amount'")
+    if not 1 <= limit <= 50:
+        raise ValueError("limit must be between 1 and 50")
+    parameters = _validate_scope(start_date, end_date_exclusive, None, None)
+    parameters["limit"] = limit
+    order_metric = "sale_units" if measure == "units" else "gross_sales_gbp"
+    sql = _SCOPED_ROWS + f"""
+SELECT stock_code, description,
+       COALESCE(SUM(quantity) FILTER (
+           WHERE dq11_review_status = 'clear' AND record_status = 'sale'
+       ), 0)::bigint AS sale_units,
+       COALESCE(SUM(sales_amount) FILTER (
+           WHERE dq11_review_status = 'clear' AND record_status = 'sale'
+       ), 0)::numeric(38,4) AS gross_sales_gbp
+FROM scoped
+GROUP BY stock_code, description
+HAVING COUNT(*) FILTER (
+    WHERE dq11_review_status = 'clear' AND record_status = 'sale'
+) > 0
+ORDER BY {order_metric} DESC, stock_code ASC, description ASC
+LIMIT %(limit)s
+"""
+    return QueryContract("top_products", sql, parameters)
+
+
+def countries(
+    start_date: date,
+    end_date_exclusive: date,
+    *,
+    limit: int = 100,
+) -> QueryContract:
+    """Return DQ11-clear net merchandise sales by customer-country label."""
+    if not 1 <= limit <= 100:
+        raise ValueError("limit must be between 1 and 100")
+    parameters = _validate_scope(start_date, end_date_exclusive, None, None)
+    parameters["limit"] = limit
+    sql = _SCOPED_ROWS + """
+SELECT country_name,
+       COUNT(*) FILTER (WHERE dq11_review_status = 'clear')::bigint AS eligible_lines,
+       COALESCE(SUM(sales_amount) FILTER (
+           WHERE dq11_review_status = 'clear' AND record_status IN ('sale','cancellation')
+       ), 0)::numeric(38,4) AS net_sales_gbp
+FROM scoped
+GROUP BY country_name
+HAVING COUNT(*) FILTER (WHERE dq11_review_status = 'clear') > 0
+ORDER BY net_sales_gbp DESC, country_name ASC
+LIMIT %(limit)s
+"""
+    return QueryContract("countries", sql, parameters)
+
+
 def fetch(cursor: Cursor, contract: QueryContract) -> list[dict[str, Any]]:
     """Execute a query contract with its bound parameters and return named rows."""
     cursor.execute(contract.sql, contract.parameters)
