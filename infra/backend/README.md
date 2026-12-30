@@ -1,7 +1,9 @@
-# PB11 local overview application
+# PB11–PB12 local analytics application
 
 PB11 implements the read-only overview API and Vue/D3 dashboard from DOC-03,
-DOC-06 and DOC-07 F16–F18. The API reuses `pipeline/analytics/queries.py` and
+DOC-06 and DOC-07 F16–F18. PB12 adds sales trends, product rankings and
+customer-country analytics for F19–F21. The API reuses
+`pipeline/analytics/queries.py` and
 reads the existing PB08 warehouse over its private Docker network. Nginx
 serves the frontend and proxies the API at loopback `127.0.0.1:8088`.
 PostgreSQL remains unexposed to the host.
@@ -39,7 +41,12 @@ Open the overview dashboard at <http://localhost:8088/> and the interactive
 API contract at <http://localhost:8088/docs>. The API base path is `/api/v1`;
 liveness is `/api/v1/health/live`, readiness is
 `/api/v1/health/ready`, and the overview is
-`/api/v1/analytics/overview`. `/openapi.json` is available at the same origin.
+`/api/v1/analytics/overview`. PB12 adds `/api/v1/analytics/sales-trend`,
+`/api/v1/analytics/top-products` and `/api/v1/analytics/countries`. Each
+requires `start_date` (inclusive) and `end_date` (exclusive). Trend accepts
+`granularity=day|month` and `metric=gross_sales_gbp|net_sales_gbp`; products
+accepts `measure=units|amount` and bounded `limit`; country results accept a
+bounded `limit`. `/openapi.json` is available at the same origin.
 
 To stop only the API and gateway containers:
 
@@ -51,7 +58,7 @@ This command does not stop or remove the PostgreSQL service or its volume.
 
 ## Tests
 
-The image contains PB11 tests. Run them inside the API container so the test
+The image contains PB11 and PB12 tests. Run them inside the API container so the test
 process can reach PostgreSQL over the private Docker network:
 
 ```bash
@@ -61,7 +68,8 @@ docker compose -f infra/backend/compose.yaml exec -T api \
 
 The suite covers actual API-to-warehouse values, invalid parameters and date
 boundaries, no-result status, filter parameterization, exact decimal strings,
-unknown customer disclosure, response/OpenAPI schemas, a failed database
+unknown customer disclosure, trend/product/country aggregations,
+response/OpenAPI schemas, a failed database
 connection, and read-only role permissions. Integration tests require the
 existing active PB08 development warehouse; they do not create another
 database or write warehouse records.

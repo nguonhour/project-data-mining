@@ -69,3 +69,41 @@
 - Sprint 3 accepted progress is **10/26 SP** and overall core project
   acceptance is **64/93 SP**. Preserved both browser screenshots and all
   measured evidence in [PB11 execution evidence](pb11-execution.md).
+
+## PB12 analytics pages implementation — 2026-12-29
+
+- Continued from verified clean `main` after PB11 merge on dedicated branch
+  `feature/pb12-analytics-pages`. Reviewed DOC-03 F19–F21, DOC-06 endpoint
+  contracts, DOC-07 PB12 scope and DOC-09 TC19–TC21 before implementation.
+- Added parameterized read-only trend, product-ranking and customer-country
+  endpoints backed by PB10 query contracts, plus Vue/D3 pages under the
+  existing sidebar and shared date controls. No warehouse writes, migration,
+  historical replay or PB13/PB14 implementation occurred.
+- Verified daily values GBP 53,173.0300 and GBP 62,763.5900 and Dec 3 as
+  unprocessed/null; monthly Dec 2009 is GBP 115,936.6200 for two processed and
+  one unprocessed day. Product and country API values matched direct warehouse
+  aggregations. The Dec 1–2 slice has no `Unknown` country facts; an aggregate
+  DOC-09 fixture verified the Unknown label and GBP 30.0000 while excluding an
+  unresolved DQ11 fixture row.
+- Backend regression/integration suite: 18 passed. Frontend suite: 10 passed.
+  Vue typecheck/Vite production build succeeded. Chrome verification at 1440 ×
+  1000 and 390 × 844 showed live results, shared date filtering, API error and
+  unprocessed states, zero normal-operation console errors, and no mobile
+  horizontal overflow. PB12 screenshots are linked from [execution
+  evidence](pb12-execution.md).
+- PB12 implementation is ready for Product Owner review but is not yet
+  accepted. Sprint 3 accepted progress remains **10/26 SP**; overall core
+  acceptance remains **64/93 SP**. Full-history query performance is unverified.
+
+## PB12 formal acceptance — 2026-12-30
+
+- The Product Owner accepted F19–F21 for 8 SP. The decision covers warehouse
+  reconciliation, 18 passing backend tests, 10 passing frontend tests, the
+  production build and desktop Chrome verification.
+- The mobile drawer now hides completely when closed. Chrome verified
+  dismissal and focus behavior and all 12 page and width combinations
+  across Overview, Sales, Product and Country at 360, 390 and 430 CSS pixels.
+  Signed country totals, partial-period labels and the settled screenshots
+  are recorded in [PB12 execution evidence](pb12-execution.md).
+- Sprint 3 accepted progress is **18/26 SP** and overall core project
+  acceptance is **72/93 SP**. PB13 and PB14 remain pending.
