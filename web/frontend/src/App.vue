@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import SalesChart from './components/SalesChart.vue'
 import TrendPage from './components/TrendPage.vue'
 import ProductsPage from './components/ProductsPage.vue'
+import CancellationsPage from './components/CancellationsPage.vue'
 import CountriesPage from './components/CountriesPage.vue'
 import { addOneDay, fetchOverview, formatDate, formatGbp } from './api'
 import type { OverviewResponse } from './api'
@@ -56,8 +57,8 @@ function onDrawerKey(event: KeyboardEvent) {
   }
 }
 const hasLoadedRange = ref(false)
-const activePage = ref<'overview'|'sales'|'products'|'countries'>('overview')
-const pageTitle = computed(() => ({ overview: 'Overview', sales: 'Sales analytics', products: 'Product analytics', countries: 'Country analytics' })[activePage.value])
+const activePage = ref<'overview'|'sales'|'products'|'countries'|'cancellations'>('overview')
+const pageTitle = computed(() => ({ overview: 'Overview', sales: 'Sales analytics', products: 'Product analytics', countries: 'Country analytics', cancellations: 'Cancellation analytics' })[activePage.value])
 
 const days = computed(() => overview.value?.date_processing ?? [])
 const processedDays = computed(() => days.value.filter(day => day.status === 'processed'))
@@ -158,6 +159,7 @@ function metricCards(data: OverviewResponse) {
         <a class="nav-link" :class="{active:activePage==='sales'}" :aria-current="activePage === 'sales' ? 'page' : undefined" href="#sales" @click="activePage='sales';closeNavigation()"><span class="nav-icon" aria-hidden="true">◫</span>Sales analytics</a>
         <a class="nav-link" :class="{active:activePage==='products'}" :aria-current="activePage === 'products' ? 'page' : undefined" href="#products" @click="activePage='products';closeNavigation()"><span class="nav-icon" aria-hidden="true">◇</span>Product analytics</a>
         <a class="nav-link" :class="{active:activePage==='countries'}" :aria-current="activePage === 'countries' ? 'page' : undefined" href="#countries" @click="activePage='countries';closeNavigation()"><span class="nav-icon" aria-hidden="true">◎</span>Country analytics</a>
+        <a class="nav-link" :class="{active:activePage==='cancellations'}" :aria-current="activePage === 'cancellations' ? 'page' : undefined" href="#cancellations" @click="activePage='cancellations';closeNavigation()"><span class="nav-icon" aria-hidden="true">↶</span>Cancellation analytics</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="data-note"><span class="pulse" />Historical data<br /><strong>Warehouse connected</strong></div>
@@ -192,10 +194,11 @@ function metricCards(data: OverviewResponse) {
         <div v-else-if="error && !overview" class="state-panel error-panel" role="alert"><span class="state-symbol">!</span><div><strong>Analytics could not be loaded</strong><p>{{ error }}</p><button class="retry-button" @click="load(undefined, true)">Try again</button></div></div>
         <template v-else-if="overview">
           <div v-if="error" class="inline-error" role="alert"><strong>Could not update the reporting period.</strong> {{ error }} <button @click="error = ''" aria-label="Dismiss error">×</button></div>
-          <div v-if="unprocessedDays.length" class="coverage-alert" role="status"><span>◷</span><div><strong><template v-if="days.some(day => day.status.startsWith('processed'))">Partially processed range. </template>{{ unprocessedDays.length }} date{{ unprocessedDays.length === 1 ? '' : 's' }} in this range {{ unprocessedDays.length === 1 ? 'is' : 'are' }} not processed</strong><p>Those dates are not shown as zero sales. Current totals include committed records only.</p></div></div>
+          <div v-if="activePage !== 'cancellations' && unprocessedDays.length" class="coverage-alert" role="status"><span>◷</span><div><strong><template v-if="days.some(day => day.status.startsWith('processed'))">Partially processed range. </template>{{ unprocessedDays.length }} date{{ unprocessedDays.length === 1 ? '' : 's' }} in this range {{ unprocessedDays.length === 1 ? 'is' : 'are' }} not processed</strong><p>Those dates are not shown as zero sales. Current totals include committed records only.</p></div></div>
           <TrendPage v-if="activePage==='sales'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
           <ProductsPage v-else-if="activePage==='products'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
           <CountriesPage v-else-if="activePage==='countries'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
+          <CancellationsPage v-else-if="activePage==='cancellations'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
           <template v-else>
           <div v-if="emptyDays.length" class="empty-day-alert" role="status"><span>✓</span><div><strong>{{ emptyDays.length }} processed date{{ emptyDays.length === 1 ? '' : 's' }} had no source records</strong><p>These are completed empty windows, separate from dates that have not been processed.</p></div></div>
 

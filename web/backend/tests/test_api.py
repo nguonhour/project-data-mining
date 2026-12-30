@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import os
 import unittest
+from unittest.mock import patch
 
 import psycopg
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.repository import money
+from pipeline.analytics.queries import cancellation_metrics, fetch, QueryContract
 
 
 class BrokenPool:
@@ -286,6 +288,108 @@ class PB12AnalyticsApiTests(unittest.TestCase):
         ):
             response=self.client.get(f"/api/v1/analytics/{path}",params=params)
             self.assertEqual(response.status_code,422,response.text)
+
+
+class PB13CancellationTests(unittest.TestCase):
+    endpoint = "/api/v1/analytics/cancellations"
+
+    def setUp(self):
+        self.client = self.enterContext(TestClient(create_app()))
+
+    def connect(self):
+        return self.enterContext(psycopg.connect(
+            host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]),
+            dbname=os.environ["DB_NAME"], user=os.environ["DB_USER"],
+            password=os.environ["DB_PASSWORD"], connect_timeout=3,
+        ))
+
+    def test_live_metrics_match_direct_warehouse_query_with_shared_boundaries(self):
+        connection = self.connect()
+        for end, processed, pending in (("2009-12-02", 1, 0), ("2009-12-04", 2, 1)):
+            with self.subTest(exclusive_end=end):
+                start = "2009-12-01"
+                response = self.client.get(self.endpoint, params={"start_date": start, "end_date": end})
+                self.assertEqual(response.status_code, 200, response.text)
+                count, eligible, signed = connection.execute("""
+                    SELECT COUNT(DISTINCT CASE WHEN is_cancellation AND record_status = 'cancellation'
+                                               THEN invoice_no END),
+                           COUNT(DISTINCT invoice_no),
+                           SUM(CASE WHEN is_cancellation AND record_status = 'cancellation'
+                                    THEN sales_amount ELSE 0 END)
+                    FROM retail_dw.v_active_sales
+                    WHERE full_date >= %s AND full_date < %s
+                      AND record_status IN ('sale', 'cancellation')
+                """, (start, end)).fetchone()
+                share = (Decimal(100) * count / eligible).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                self.assertEqual(response.json()["metrics"], {
+                    "cancellation_invoices": count, "eligible_invoices": eligible,
+                    "cancellation_signed_gbp": format(signed, ".4f"),
+                    "cancellation_amount_gbp": format(-signed, ".4f"),
+                    "cancellation_invoice_share_percent": str(share),
+                })
+                self.assertEqual(response.json()["coverage"]["processed"], processed)
+                self.assertEqual(response.json()["coverage"]["not_processed"], pending)
+
+    def test_doc09_tc22_and_dq11_exclusions_through_production_query(self):
+        # Substitute a read-only fixture relation into the production SQL.
+        # The DQ11 cases and out-of-range row extend the six accepted TC22 facts.
+        fixture = """
+        (VALUES
+            ('I100','sale',20::numeric,'clear','2010-01-04'::date),
+            ('I100','sale',5,'clear','2010-01-04'),
+            ('I101','sale',30,'clear','2010-01-04'),
+            ('C102','cancellation',-10,'clear','2010-01-04'),
+            ('I103','adjustment',-10,'clear','2010-01-04'),
+            ('I104','free_zero',0,'clear','2010-01-04'),
+            ('C999','cancellation',-999,'unresolved','2010-01-04'),
+            ('I999','sale',999,'unknown','2010-01-04'),
+            ('C103','cancellation',-100,'clear','2010-01-05')
+        ) AS t(invoice_no, record_status, sales_amount, dq11_review_status, full_date)
+        CROSS JOIN (VALUES (NULL::text, NULL::text)) AS dims(stock_code, country_name)
+        """
+        # Keep the fixture columns on the same single alias used by the shared scope.
+        fixture = "(SELECT * FROM " + fixture + ") AS t"
+        contract = cancellation_metrics(date(2010, 1, 4), date(2010, 1, 5))
+        sql = contract.sql.replace("retail_dw.v_active_transactions AS t", fixture)
+        with self.connect().cursor() as cursor:
+            actual = fetch(cursor, QueryContract(contract.name, sql, contract.parameters))[0]
+            self.assertEqual(actual, {
+                "cancellation_invoices": 1, "eligible_invoices": 3,
+                "cancellation_signed_gbp": Decimal("-10.0000"),
+                "cancellation_amount_gbp": Decimal("10.0000"),
+                "cancellation_invoice_share_percent": Decimal("33.3333"),
+            })
+            # Count the union of event IDs even if one appears in both classes.
+            reused_id_sql = sql.replace("'I101','sale'", "'C102','sale'")
+            reused_id = fetch(cursor, QueryContract(contract.name, reused_id_sql, contract.parameters))[0]
+            self.assertEqual(reused_id["eligible_invoices"], 2)
+
+    def test_unprocessed_and_processed_empty_are_distinct_with_null_share(self):
+        params = {"start_date": "2009-12-03", "end_date": "2009-12-04"}
+        response = self.client.get(self.endpoint, params=params)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["coverage"]["not_processed"], 1)
+        self.assertEqual(response.json()["metrics"]["eligible_invoices"], 0)
+        self.assertIsNone(response.json()["metrics"]["cancellation_invoice_share_percent"])
+
+        empty_window = QueryContract(
+            "date_status", "SELECT 'processed_empty' AS processing_status", {},
+        )
+        with patch("app.repository.date_status", return_value=empty_window):
+            response = self.client.get(self.endpoint, params=params)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["coverage"]["processed_empty"], 1)
+        self.assertEqual(response.json()["coverage"]["not_processed"], 0)
+        self.assertEqual(response.json()["metrics"]["cancellation_amount_gbp"], "0.0000")
+        self.assertIsNone(response.json()["metrics"]["cancellation_invoice_share_percent"])
+
+    def test_rejects_invalid_or_missing_dates(self):
+        for params in (
+            {"start_date": "2009-12-01"},
+            {"start_date": "2009-12-04", "end_date": "2009-12-04"},
+            {"start_date": "2009-12-01", "end_date": "2015-01-01"},
+        ):
+            self.assertEqual(self.client.get(self.endpoint, params=params).status_code, 422)
 
 
 if __name__ == "__main__":

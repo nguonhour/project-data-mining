@@ -14,7 +14,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from .config import Settings
 from .db import create_pool, read_connection
-from .repository import countries_data, overview_data, top_products_data, trend_data
+from .repository import cancellations_data, countries_data, overview_data, top_products_data, trend_data
 from .schemas import (
     ErrorResponse,
     FilterScope,
@@ -26,6 +26,7 @@ from .schemas import (
     TrendResponse,
     ProductsResponse,
     CountriesResponse,
+    CancellationsResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,36 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
         validate_range(start_date, end_date)
         records = countries_data(connection, start_date=start_date, end_date_exclusive=end_date, limit=limit)
         return CountriesResponse(currency="GBP", scope_label="customer_country", start_date=start_date, end_date_exclusive=end_date, countries=records)
+
+    @application.get(
+        "/api/v1/analytics/cancellations",
+        response_model=CancellationsResponse,
+        responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["analytics"],
+        summary="Cancellation count, amount and invoice share",
+        description=(
+            "Share is the distinct validated cancellation invoice count divided by "
+            "distinct invoice IDs across validated sales and cancellations in the same "
+            "date range. Both counts require DQ11 clearance. The share is null when "
+            "there are no eligible invoice IDs."
+        ),
+    )
+    def cancellations(
+        start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
+        end_date: date = Query(description="Exclusive event date (YYYY-MM-DD)."),
+        connection: psycopg.Connection = Depends(database_connection),
+    ) -> CancellationsResponse:
+        validate_range(start_date, end_date)
+        # Keep date coverage and metrics on one committed warehouse snapshot.
+        connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        try:
+            metrics, coverage = cancellations_data(connection, start_date, end_date)
+        except LookupError:
+            raise ApiFailure(503, "source_unavailable", "No active analytical source is available.") from None
+        return CancellationsResponse(
+            currency="GBP", start_date=start_date, end_date_exclusive=end_date,
+            metrics=metrics, coverage=coverage,
+        )
 
     return application
 

@@ -8,6 +8,27 @@ const evidenceDir = path.join(root, 'docs/sprints/sprint-03/evidence')
 const chromePath = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 await mkdir(evidenceDir, { recursive: true })
 
+async function readCancellations(page, start, end) {
+  const url = new URL(`/api/v1/analytics/cancellations?start_date=${start}&end_date=${end}`, page.url())
+  const response = await page.request.get(url.toString())
+  assert.equal(response.status(), 200, await response.text())
+  return response.json()
+}
+
+function displayGbp(amount) {
+  return '£' + amount.replace(/\B(?=(\d{3})+\.)/g, ',')
+}
+
+async function checkCancellationMetrics(page, metrics) {
+  const cards = page.getByRole('region', { name: 'Cancellation metrics' })
+  await cards.getByText(displayGbp(metrics.cancellation_amount_gbp), { exact: true }).waitFor()
+  await cards.getByText(displayGbp(metrics.cancellation_signed_gbp), { exact: true }).waitFor()
+  await cards.getByText(String(metrics.cancellation_invoices), { exact: true }).waitFor()
+  await page.getByText(`${metrics.cancellation_invoices} of ${metrics.eligible_invoices} eligible invoice IDs`, { exact: true }).waitFor()
+  await page.getByText(`${metrics.cancellation_invoice_share_percent}%`, { exact: true }).waitFor()
+  await page.locator('.share-chart').waitFor()
+}
+
 const browser = await chromium.launch({ executablePath: chromePath, headless: true })
 const errors = []
 try {
@@ -78,6 +99,26 @@ try {
   await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
   await desktop.getByRole('button', { name: /Apply dates/ }).click()
   await desktop.locator('.trend-coverage').getByText(/£62,763.59/).waitFor()
+  await desktop.getByRole('link', { name: 'Cancellation analytics' }).click()
+  const partial = await readCancellations(desktop, '2009-12-01', '2009-12-04')
+  await checkCancellationMetrics(desktop, partial.metrics)
+  await desktop.getByRole('heading', { name: 'Partially processed range' }).waitFor()
+  await desktop.screenshot({ path: path.join(evidenceDir, 'pb13-cancellations-desktop.png'), fullPage: true, animations: 'disabled' })
+
+  await desktop.getByLabel('Exclusive end date').fill('2009-12-02')
+  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  const dayOne = await readCancellations(desktop, '2009-12-01', '2009-12-02')
+  await checkCancellationMetrics(desktop, dayOne.metrics)
+  assert.equal(await desktop.getByRole('heading', { name: 'Partially processed range' }).count(), 0)
+
+  await desktop.getByLabel('Start date').fill('2009-12-03')
+  await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
+  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByText('No committed dates in this range.').waitFor()
+  assert.equal(await desktop.getByRole('region', { name: 'Cancellation metrics' }).count(), 0)
+  await desktop.getByLabel('Start date').fill('2009-12-01')
+  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await checkCancellationMetrics(desktop, partial.metrics)
   const pb12NormalErrors = [...errors]
 
   await desktop.getByRole('link', { name: 'Overview' }).click()
@@ -97,6 +138,7 @@ try {
     ['Sales analytics', 'sales-trend', '.analytics-chart rect.amount'],
     ['Product analytics', 'products', '.ranking-chart rect'],
     ['Country analytics', 'countries', '.ranking-chart rect'],
+    ['Cancellation analytics', 'cancellations', '.share-chart'],
   ]
 
   for (const width of [360, 390, 430]) {
@@ -140,6 +182,9 @@ try {
       await mobile.getByRole('heading', { name: title, level: 1 }).waitFor()
       await mobile.locator(bar).first().waitFor()
       await mobile.getByText(/Partially processed range/).waitFor()
+      if (slug === 'cancellations') {
+        await checkCancellationMetrics(mobile, partial.metrics)
+      }
       if (slug === 'sales-trend') {
         await mobile.getByLabel('Period').selectOption('month')
         await mobile.getByText(/Partial total \(2 of 3 selected dates processed\)/).waitFor()
@@ -177,10 +222,8 @@ try {
       }))
       assert.deepEqual(layout, { viewport: width, main: width, document: width, drawer: 'none', drawerAnimations: 0 })
       mobileChecks.push({ width, title, ...layout })
-      if (width === 390 || slug === 'countries') {
-        const name = slug === 'countries' && width === 390
-          ? 'pb12-countries-mobile.png'
-          : `pb12-${slug}-mobile-${width}.png`
+      if (slug === 'cancellations' && width === 390) {
+        const name = 'pb13-cancellations-mobile-390.png'
         await mobile.evaluate(() => window.scrollTo(0, 0))
         await mobile.screenshot({ path: path.join(evidenceDir, name), fullPage: true, animations: 'disabled' })
         screenshots.push(name)
@@ -190,7 +233,7 @@ try {
     await mobile.close()
   }
   assert.deepEqual(pb12NormalErrors, [], 'desktop normal-operation browser errors')
-  console.log(JSON.stringify({ mobileChecks, screenshots, signedCountryGbp: '-208.7500', monthlyPartialGbp: '115936.6200' }, null, 2))
+  console.log(JSON.stringify({ mobileChecks, screenshots: ['pb13-cancellations-desktop.png', ...screenshots], partial, dayOne, normalOperationErrors: pb12NormalErrors.length }, null, 2))
   await desktop.close()
 } finally {
   await browser.close()

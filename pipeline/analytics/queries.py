@@ -186,6 +186,32 @@ ORDER BY d.full_date
     return QueryContract("date_status", sql, scope)
 
 
+def cancellation_metrics(start_date: date, end_date_exclusive: date) -> QueryContract:
+    """Aggregate eligible cancellation events and their same-scope invoice share."""
+    sql = _SCOPED_ROWS + """
+, totals AS (
+    SELECT COUNT(DISTINCT invoice_no) FILTER (
+               WHERE record_status = 'cancellation'
+           ) AS cancellation_invoices,
+           COUNT(DISTINCT invoice_no) AS eligible_invoices,
+           COALESCE(SUM(sales_amount) FILTER (
+               WHERE record_status = 'cancellation'
+           ), 0)::numeric(38,4) AS cancellation_signed_gbp
+    FROM scoped
+    WHERE dq11_review_status = 'clear'
+      AND record_status IN ('sale', 'cancellation')
+)
+SELECT cancellation_invoices, eligible_invoices, cancellation_signed_gbp,
+       -cancellation_signed_gbp AS cancellation_amount_gbp,
+       ROUND(100 * cancellation_invoices::numeric / NULLIF(eligible_invoices, 0), 4)
+           AS cancellation_invoice_share_percent
+FROM totals
+"""
+    return QueryContract(
+        "cancellation_metrics", sql, _validate_scope(start_date, end_date_exclusive, None, None)
+    )
+
+
 def top_products(
     measure: str,
     start_date: date,

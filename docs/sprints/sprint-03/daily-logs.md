@@ -107,3 +107,16 @@
   are recorded in [PB12 execution evidence](pb12-execution.md).
 - Sprint 3 accepted progress is **18/26 SP** and overall core project
   acceptance is **72/93 SP**. PB13 and PB14 remain pending.
+
+## PB13 cancellation analytics implementation — 2026-12-30
+
+- Implemented F22 on `feature/pb13-cancellation-analytics` from the PB12
+  merge. The API and Vue/D3 page use shared dates and approved DQ11 rules.
+- TC22 returned 1 of 3 invoices and GBP 10.0000 in magnitude. The two
+  published dates reconciled at 52 of 286 invoices, GBP 1,929.3900 in
+  magnitude and 18.1818% share.
+- All 22 backend and 14 frontend tests passed. The production build and
+  desktop and mobile Chrome checks passed, including 15 mobile page and
+  width checks. [Execution evidence and screenshots](pb13-execution.md)
+- PB13 is ready for Product Owner review. Accepted progress is **18/26 SP**
+  for Sprint 3 and **72/93 SP** overall.
