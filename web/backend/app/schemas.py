@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ErrorBody(BaseModel):
@@ -61,12 +61,12 @@ class DateProcessing(BaseModel):
         "not_processed",
         "outside_source",
     ]
-    input_rows: int
-    accepted_rows: int
-    quarantined_rows: int
-    gross_sales_gbp: str | None
-    cancellation_amount_gbp: str | None
-    net_sales_gbp: str | None
+    input_rows: int = Field(description="Warehouse-wide batch input count; independent of analytics filters.")
+    accepted_rows: int = Field(description="Warehouse-wide accepted count; independent of analytics filters.")
+    quarantined_rows: int = Field(description="Warehouse-wide quarantine count; independent of analytics filters.")
+    gross_sales_gbp: str | None = Field(description="DQ11-eligible gross sales using the selected date, product and country filters; null for unprocessed/out-of-source dates.")
+    cancellation_amount_gbp: str | None = Field(description="DQ11-eligible cancellation magnitude using the selected analytics filters; null for unprocessed/out-of-source dates.")
+    net_sales_gbp: str | None = Field(description="DQ11-eligible signed net sales using the selected analytics filters; null for unprocessed/out-of-source dates.")
 
 
 class OverviewResponse(BaseModel):

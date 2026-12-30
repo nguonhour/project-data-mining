@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addOneDay, fetchCountries, fetchOverview, fetchTopProducts, fetchTrend, formatGbp } from '../src/api'
+import { addOneDay, fetchCancellations, fetchCountries, fetchOverview, fetchTopProducts, fetchTrend, formatGbp } from '../src/api'
 import { apiResponse, overviewFixture } from './fixtures'
 
 describe('overview API client', () => {
@@ -43,5 +43,20 @@ describe('overview API client', () => {
     await fetchCountries({ startDate: '2009-12-01', endDateExclusive: '2009-12-03' }, 25, fetcher)
     expect(fetcher.mock.calls[0][0]).toContain('/api/v1/analytics/top-products?start_date=2009-12-01&end_date=2009-12-03&measure=amount&limit=5')
     expect(fetcher.mock.calls[1][0]).toContain('/api/v1/analytics/countries?start_date=2009-12-01&end_date=2009-12-03&limit=25')
+  })
+
+  it('propagates the same alphanumeric product code to all five analytics contracts', async () => {
+    const fetcher = vi.fn().mockResolvedValue(apiResponse(overviewFixture))
+    vi.stubGlobal('fetch', fetcher)
+    const filter = { startDate: '2009-12-01', endDateExclusive: '2009-12-03', stockCode: '85123A' }
+    await fetchOverview(filter, fetcher)
+    await fetchTrend(filter, 'day', 'net_sales_gbp', fetcher)
+    await fetchTopProducts(filter, 'units', 10, fetcher)
+    await fetchCountries(filter, 100, fetcher)
+    await fetchCancellations(filter)
+    const urls = vi.mocked(fetcher).mock.calls.map(([url]) => String(url))
+    expect(urls).toHaveLength(5)
+    expect(urls.every(url => url.includes('start_date=2009-12-01') && url.includes('end_date=2009-12-03') && url.includes('stock_code=85123A'))).toBe(true)
+    expect(urls[4]).toContain('/api/v1/analytics/cancellations?start_date=2009-12-01&end_date=2009-12-03&stock_code=85123A')
   })
 })

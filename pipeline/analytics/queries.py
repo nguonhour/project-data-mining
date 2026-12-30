@@ -186,7 +186,10 @@ ORDER BY d.full_date
     return QueryContract("date_status", sql, scope)
 
 
-def cancellation_metrics(start_date: date, end_date_exclusive: date) -> QueryContract:
+def cancellation_metrics(
+    start_date: date, end_date_exclusive: date, *,
+    stock_codes: tuple[str, ...] | list[str] | None = None,
+) -> QueryContract:
     """Aggregate eligible cancellation events and their same-scope invoice share."""
     sql = _SCOPED_ROWS + """
 , totals AS (
@@ -208,7 +211,8 @@ SELECT cancellation_invoices, eligible_invoices, cancellation_signed_gbp,
 FROM totals
 """
     return QueryContract(
-        "cancellation_metrics", sql, _validate_scope(start_date, end_date_exclusive, None, None)
+        "cancellation_metrics", sql,
+        _validate_scope(start_date, end_date_exclusive, stock_codes, None),
     )
 
 
@@ -218,6 +222,7 @@ def top_products(
     end_date_exclusive: date,
     *,
     limit: int = 10,
+    stock_codes: tuple[str, ...] | list[str] | None = None,
 ) -> QueryContract:
     """Rank DQ11-clear products by sale units or gross sale amount.
 
@@ -228,7 +233,7 @@ def top_products(
         raise ValueError("measure must be 'units' or 'amount'")
     if not 1 <= limit <= 50:
         raise ValueError("limit must be between 1 and 50")
-    parameters = _validate_scope(start_date, end_date_exclusive, None, None)
+    parameters = _validate_scope(start_date, end_date_exclusive, stock_codes, None)
     parameters["limit"] = limit
     order_metric = "sale_units" if measure == "units" else "gross_sales_gbp"
     sql = _SCOPED_ROWS + f"""
@@ -255,11 +260,12 @@ def countries(
     end_date_exclusive: date,
     *,
     limit: int = 100,
+    stock_codes: tuple[str, ...] | list[str] | None = None,
 ) -> QueryContract:
     """Return DQ11-clear net merchandise sales by customer-country label."""
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100")
-    parameters = _validate_scope(start_date, end_date_exclusive, None, None)
+    parameters = _validate_scope(start_date, end_date_exclusive, stock_codes, None)
     parameters["limit"] = limit
     sql = _SCOPED_ROWS + """
 SELECT country_name,

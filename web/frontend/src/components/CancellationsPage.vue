@@ -4,13 +4,13 @@ import { scaleLinear } from 'd3'
 import { fetchCancellations, formatGbp } from '../api'
 import type { CancellationsResponse } from '../api'
 
-const props = defineProps<{ startDate: string; endDateExclusive: string }>()
+const props = defineProps<{ startDate: string; endDateExclusive: string; stockCode?: string }>()
 const data = ref<CancellationsResponse | null>(null)
 const loading = ref(true)
 const error = ref('')
 const retry = ref(0)
 
-watch(() => [props.startDate, props.endDateExclusive, retry.value], async (_, __, onCleanup) => {
+watch(() => [props.startDate, props.endDateExclusive, props.stockCode, retry.value], async (_, __, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   loading.value = true
@@ -18,7 +18,7 @@ watch(() => [props.startDate, props.endDateExclusive, retry.value], async (_, __
   data.value = null
   try {
     const result = await fetchCancellations({
-      startDate: props.startDate, endDateExclusive: props.endDateExclusive,
+      startDate: props.startDate, endDateExclusive: props.endDateExclusive, stockCode: props.stockCode || undefined,
     })
     if (current) data.value = result
   } catch (failure) {

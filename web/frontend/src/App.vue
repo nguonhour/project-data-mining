@@ -6,7 +6,7 @@ import ProductsPage from './components/ProductsPage.vue'
 import CancellationsPage from './components/CancellationsPage.vue'
 import CountriesPage from './components/CountriesPage.vue'
 import { addOneDay, fetchOverview, formatDate, formatGbp } from './api'
-import type { OverviewResponse } from './api'
+import type { OverviewFilters, OverviewResponse } from './api'
 
 const loading = ref(true)
 const applying = ref(false)
@@ -14,6 +14,11 @@ const error = ref('')
 const overview = ref<OverviewResponse | null>(null)
 const startDate = ref('')
 const endDate = ref('')
+const productCodeDraft = ref('')
+const appliedStockCode = ref('')
+const filterError = ref('')
+const defaultStartDate = ref('')
+const defaultEndDate = ref('')
 const mobileNavOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
@@ -87,13 +92,14 @@ function nextDay(value: string): string {
   return parsed.toISOString().slice(0, 10)
 }
 
-async function load(filters?: { startDate: string; endDateExclusive: string }, initial = false) {
+async function load(filters?: OverviewFilters, initial = false) {
   error.value = ''
   if (initial) loading.value = true
   else applying.value = true
   try {
     const response = await fetchOverview(filters)
     overview.value = response
+    if (filters) appliedStockCode.value = filters.stockCode?.trim() ?? ''
     if (!hasLoadedRange.value) {
       const first = response.source.data_start_date
       const last = response.source.latest_committed_event_date
@@ -101,6 +107,8 @@ async function load(filters?: { startDate: string; endDateExclusive: string }, i
         : nextDay(first)
       startDate.value = first
       endDate.value = last
+      defaultStartDate.value = first
+      defaultEndDate.value = last
       hasLoadedRange.value = true
       if (!filters) {
         await load({ startDate: first, endDateExclusive: last })
@@ -117,10 +125,27 @@ async function load(filters?: { startDate: string; endDateExclusive: string }, i
 
 function applyDateRange() {
   if (!startDate.value || !endDate.value || startDate.value >= endDate.value) {
-    error.value = 'Choose a start date before the exclusive end date.'
+    filterError.value = 'Choose a start date before the exclusive end date.'
+    error.value = ''
     return
   }
-  void load({ startDate: startDate.value, endDateExclusive: endDate.value })
+  const productCode = productCodeDraft.value.trim()
+  if (productCode.length > 64 || /[\x00-\x1f\x7f]/.test(productCode)) {
+    filterError.value = 'Product code must be 1 to 64 printable characters.'
+    error.value = ''
+    return
+  }
+  filterError.value = ''
+  void load({ startDate: startDate.value, endDateExclusive: endDate.value, stockCode: productCode || undefined })
+}
+
+function resetFilters() {
+  if (!defaultStartDate.value || !defaultEndDate.value) return
+  startDate.value = defaultStartDate.value
+  endDate.value = defaultEndDate.value
+  productCodeDraft.value = ''
+  filterError.value = ''
+  void load({ startDate: defaultStartDate.value, endDateExclusive: defaultEndDate.value })
 }
 
 onMounted(() => {
@@ -186,19 +211,24 @@ function metricCards(data: OverviewResponse) {
             <label>From <input v-model="startDate" aria-label="Start date" type="date" /></label>
             <span class="filter-arrow">→</span>
             <label>To <input v-model="endDate" aria-label="Exclusive end date" type="date" /></label>
-            <button class="apply-button" :disabled="loading || applying" @click="applyDateRange">{{ applying ? 'Updating…' : 'Apply dates' }} <span>→</span></button>
+            <label class="product-filter">Product code <input v-model="productCodeDraft" aria-label="Product code" type="search" placeholder="Any product" @keyup.enter="applyDateRange" /></label>
+            <div class="filter-actions">
+              <button class="reset-button" type="button" :disabled="loading || applying" @click="resetFilters">Reset filters</button>
+              <button class="apply-button" type="button" :disabled="loading || applying" @click="applyDateRange">{{ applying ? 'Updating…' : 'Apply filters' }} <span>→</span></button>
+            </div>
           </div>
         </section>
 
+        <div v-if="filterError" class="inline-error" role="alert">{{ filterError }}</div>
         <div v-if="loading" class="state-panel loading-state" role="status"><span class="spinner" />Loading committed warehouse analytics…</div>
         <div v-else-if="error && !overview" class="state-panel error-panel" role="alert"><span class="state-symbol">!</span><div><strong>Analytics could not be loaded</strong><p>{{ error }}</p><button class="retry-button" @click="load(undefined, true)">Try again</button></div></div>
         <template v-else-if="overview">
           <div v-if="error" class="inline-error" role="alert"><strong>Could not update the reporting period.</strong> {{ error }} <button @click="error = ''" aria-label="Dismiss error">×</button></div>
           <div v-if="activePage !== 'cancellations' && unprocessedDays.length" class="coverage-alert" role="status"><span>◷</span><div><strong><template v-if="days.some(day => day.status.startsWith('processed'))">Partially processed range. </template>{{ unprocessedDays.length }} date{{ unprocessedDays.length === 1 ? '' : 's' }} in this range {{ unprocessedDays.length === 1 ? 'is' : 'are' }} not processed</strong><p>Those dates are not shown as zero sales. Current totals include committed records only.</p></div></div>
-          <TrendPage v-if="activePage==='sales'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
-          <ProductsPage v-else-if="activePage==='products'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
-          <CountriesPage v-else-if="activePage==='countries'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
-          <CancellationsPage v-else-if="activePage==='cancellations'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" />
+          <TrendPage v-if="activePage==='sales'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" :stock-code="appliedStockCode" />
+          <ProductsPage v-else-if="activePage==='products'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" :stock-code="appliedStockCode" />
+          <CountriesPage v-else-if="activePage==='countries'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" :stock-code="appliedStockCode" />
+          <CancellationsPage v-else-if="activePage==='cancellations'" :start-date="overview.filters.start_date || startDate" :end-date-exclusive="overview.filters.end_date_exclusive || endDate" :stock-code="appliedStockCode" />
           <template v-else>
           <div v-if="emptyDays.length" class="empty-day-alert" role="status"><span>✓</span><div><strong>{{ emptyDays.length }} processed date{{ emptyDays.length === 1 ? '' : 's' }} had no source records</strong><p>These are completed empty windows, separate from dates that have not been processed.</p></div></div>
 
@@ -220,6 +250,7 @@ function metricCards(data: OverviewResponse) {
             <article class="panel coverage-panel">
               <header class="panel-header"><div><p class="eyebrow">DATA FRESHNESS</p><h2>Historical coverage</h2></div><span class="status-pill"><i />{{ overview.source.committed_window_count }} committed</span></header>
               <div class="coverage-summary"><div><small>Source period</small><strong>{{ formatDate(overview.source.data_start_date) }}</strong><span>through {{ formatDate(addPreviousDay(overview.source.data_end_date_exclusive)) }}</span></div><div class="coverage-count"><strong>{{ overview.source.committed_window_count }} <small>/ {{ sourceDateSpan }}</small></strong><span>daily windows committed</span></div></div>
+              <p class="coverage-scope-note">Window and row counts reflect warehouse-wide ingestion. KPI and chart amounts follow the selected filters.</p>
               <div class="progress-track" role="progressbar" :aria-valuenow="overview.source.committed_window_count" :aria-valuemax="sourceDateSpan" aria-label="Committed historical windows"><span :style="{ width: `${Math.max(1, overview.source.committed_window_count / sourceDateSpan * 100)}%` }" /></div>
               <div class="latest-row"><span><i class="check-dot">✓</i>Latest committed event</span><strong>{{ overview.source.latest_committed_event_date ? formatDate(overview.source.latest_committed_event_date) : 'No committed events' }}</strong></div>
               <div class="date-status-list"><div v-for="day in days" :key="day.event_date" class="date-status-row"><span>{{ formatDate(day.event_date) }}</span><span v-if="day.status === 'processed'" class="date-badge done">Processed · {{ day.accepted_rows.toLocaleString() }} lines</span><span v-else-if="day.status === 'processed_empty'" class="date-badge empty">Processed · no source rows</span><span v-else-if="day.status === 'not_processed'" class="date-badge pending">Not processed</span><span v-else class="date-badge empty">{{ day.status.replaceAll('_', ' ') }}</span></div></div>

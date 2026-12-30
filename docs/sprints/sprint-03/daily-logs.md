@@ -120,3 +120,32 @@
   width checks. [Execution evidence and screenshots](pb13-execution.md)
 - PB13 is ready for Product Owner review. Accepted progress is **18/26 SP**
   for Sprint 3 and **72/93 SP** overall.
+
+## PB13 formal acceptance — 2026-12-30
+
+- Product Owner accepted PB13 for 3 SP. Cancellation invoice count, signed
+  amount, magnitude and invoice share were reconciled to PostgreSQL; the
+  accepted implementation evidence records its actual test and browser checks.
+- Sprint 3 accepted progress was **21/26 SP** and overall core acceptance was
+  **75/93 SP**. PB14 remained the final Sprint 3 implementation item.
+
+## PB14 shared filters and final chart correction — 2026-12-30
+
+- Product Owner accepted PB14 F23 for 5 SP after shared product/date filters,
+  Reset, invalid-input and empty-result handling, and propagation across all
+  five pages were verified. Direct PostgreSQL reconciliation confirmed 85123A
+  daily gross GBP 702.4200 and GBP 1,953.9900, net GBP 699.4700 and GBP
+  1,953.9900; sums match the overview KPI totals.
+- A screenshot review identified that the overview chart still used
+  unfiltered daily amounts. The API response was corrected and a D3/KPI
+  regression test was added. The browser verified filtered chart values and
+  Reset restoration against the actual running app.
+- Current-source verification: 26 backend tests and 19 frontend tests passed;
+  production build passed; Chrome checked all 15 page/viewport combinations
+  at 360, 390 and 430 px with zero normal-operation browser errors. Actual
+  screenshots and limitations are in [PB14 evidence](pb14-execution.md).
+- Sprint 3 implementation acceptance is **26/26 SP**; overall core acceptance
+  is **80/93 SP**. Administrative ceremony outcomes are not asserted.
+- Sprint 4 entry is prepared for PB15 (8 SP) and PB16 (5 SP), totaling 13
+  core SP. Full-history replay, system-scale performance and API p95 remain
+  unverified. Optional ML stays outside core scope.

@@ -70,6 +70,17 @@ def overview_data(
     date_rows = None
     if start_date is not None and end_date_exclusive is not None:
         date_rows = query_rows(connection, date_status(start_date, end_date_exclusive))
+        daily_metrics = query_rows(
+            connection,
+            by_dimension(
+                "date",
+                start_date,
+                end_date_exclusive,
+                stock_codes=stock_codes or None,
+                country_names=country_names or None,
+            ),
+        )
+        daily_by_date = {row["full_date"]: row for row in daily_metrics}
 
     metrics = {
         "eligible_transaction_lines": metrics["eligible_lines"],
@@ -85,19 +96,27 @@ def overview_data(
         "dq11_unknown_lines": metrics["dq11_unknown_lines"],
     }
     if date_rows is not None:
-        date_rows = [
-            {
+        processed_statuses = {"processed", "processed_empty", "processed_no_accepted"}
+        reconciled_dates = []
+        for item in date_rows:
+            day = daily_by_date.get(item["full_date"])
+            is_processed = item["processing_status"] in processed_statuses
+            reconciled_dates.append({
                 "event_date": item["full_date"],
                 "status": item["processing_status"],
+                # Row counts are warehouse-wide ingestion evidence, independent
+                # of the optional analytics filters.
                 "input_rows": item["input_rows"],
                 "accepted_rows": item["accepted_rows"],
                 "quarantined_rows": item["quarantined_rows"],
-                "gross_sales_gbp": money(item["gross_sales_gbp"]) if item["gross_sales_gbp"] is not None else None,
-                "cancellation_amount_gbp": money(item["cancellation_amount_gbp"]) if item["cancellation_amount_gbp"] is not None else None,
-                "net_sales_gbp": money(item["net_sales_gbp"]) if item["net_sales_gbp"] is not None else None,
-            }
-            for item in date_rows
-        ]
+                # Amounts use the same date/product/country scope as KPIs.
+                # A processed day with no matching rows is zero; an unprocessed
+                # or out-of-source day remains unknown (null).
+                "gross_sales_gbp": money(day["gross_sales_gbp"]) if day else (money(0) if is_processed else None),
+                "cancellation_amount_gbp": money(day["cancellation_amount_gbp"]) if day else (money(0) if is_processed else None),
+                "net_sales_gbp": money(day["net_sales_gbp"]) if day else (money(0) if is_processed else None),
+            })
+        date_rows = reconciled_dates
     return source, metrics, date_rows
 
 
@@ -108,6 +127,7 @@ def trend_data(
     end_date_exclusive: date,
     granularity: str,
     metric: str,
+    stock_codes: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Build ordered daily/monthly points from PB10 date groups and batch state."""
     if granularity not in {"day", "month"}:
@@ -115,7 +135,7 @@ def trend_data(
     if metric not in {"gross_sales_gbp", "net_sales_gbp"}:
         raise ValueError("metric must be gross_sales_gbp or net_sales_gbp")
 
-    grouped = query_rows(connection, by_dimension("date", start_date, end_date_exclusive))
+    grouped = query_rows(connection, by_dimension("date", start_date, end_date_exclusive, stock_codes=stock_codes or None))
     statuses = query_rows(connection, date_status(start_date, end_date_exclusive))
     values = {item["full_date"]: item[metric] for item in grouped}
     daily: list[dict[str, Any]] = []
@@ -167,8 +187,8 @@ def trend_data(
     return monthly
 
 
-def top_products_data(connection: Any, *, measure: str, start_date: date, end_date_exclusive: date, limit: int) -> list[dict[str, Any]]:
-    records = query_rows(connection, top_products(measure, start_date, end_date_exclusive, limit=limit))
+def top_products_data(connection: Any, *, measure: str, start_date: date, end_date_exclusive: date, limit: int, stock_codes: list[str] | None = None) -> list[dict[str, Any]]:
+    records = query_rows(connection, top_products(measure, start_date, end_date_exclusive, limit=limit, stock_codes=stock_codes or None))
     return [
         {
             "rank": index,
@@ -181,8 +201,8 @@ def top_products_data(connection: Any, *, measure: str, start_date: date, end_da
     ]
 
 
-def countries_data(connection: Any, *, start_date: date, end_date_exclusive: date, limit: int = 100) -> list[dict[str, Any]]:
-    records = query_rows(connection, countries(start_date, end_date_exclusive, limit=limit))
+def countries_data(connection: Any, *, start_date: date, end_date_exclusive: date, limit: int = 100, stock_codes: list[str] | None = None) -> list[dict[str, Any]]:
+    records = query_rows(connection, countries(start_date, end_date_exclusive, limit=limit, stock_codes=stock_codes or None))
     return [
         {
             "country_name": item["country_name"],
@@ -194,14 +214,14 @@ def countries_data(connection: Any, *, start_date: date, end_date_exclusive: dat
 
 
 def cancellations_data(
-    connection: Any, start_date: date, end_date: date
+    connection: Any, start_date: date, end_date: date, stock_codes: list[str] | None = None
 ) -> tuple[dict[str, Any], dict[str, int]]:
     rows = query_rows(connection, date_status(start_date, end_date))
     if not rows:
         raise LookupError("No active source snapshot is registered")
     coverage = Counter(row["processing_status"] for row in rows)
 
-    metrics = query_rows(connection, cancellation_metrics(start_date, end_date))[0]
+    metrics = query_rows(connection, cancellation_metrics(start_date, end_date, stock_codes=stock_codes or None))[0]
     for field in ("cancellation_signed_gbp", "cancellation_amount_gbp"):
         metrics[field] = money(metrics[field])
     share = metrics["cancellation_invoice_share_percent"]

@@ -183,10 +183,12 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
         end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
         granularity: str = Query(default="day", pattern="^(day|month)$"),
         metric: str = Query(default="net_sales_gbp", pattern="^(gross_sales_gbp|net_sales_gbp)$"),
+        stock_code: list[str] | None = Query(default=None),
         connection: psycopg.Connection = Depends(database_connection),
     ) -> TrendResponse:
         validate_range(start_date, end_date)
-        points = trend_data(connection, start_date=start_date, end_date_exclusive=end_date, granularity=granularity, metric=metric)
+        product_values = _normalize_filters(stock_code, "stock_code", 64)
+        points = trend_data(connection, start_date=start_date, end_date_exclusive=end_date, granularity=granularity, metric=metric, stock_codes=product_values)
         return TrendResponse(metric=metric, granularity=granularity, currency="GBP", start_date=start_date, end_date_exclusive=end_date, points=points)
 
     @application.get("/api/v1/analytics/top-products", response_model=ProductsResponse, responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}, tags=["analytics"], summary="Rank products by sale units or gross sales")
@@ -195,10 +197,12 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
         end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
         measure: str = Query(default="units", pattern="^(units|amount)$"),
         limit: int = Query(default=10, ge=1, le=50),
+        stock_code: list[str] | None = Query(default=None),
         connection: psycopg.Connection = Depends(database_connection),
     ) -> ProductsResponse:
         validate_range(start_date, end_date)
-        records = top_products_data(connection, measure=measure, start_date=start_date, end_date_exclusive=end_date, limit=limit)
+        product_values = _normalize_filters(stock_code, "stock_code", 64)
+        records = top_products_data(connection, measure=measure, start_date=start_date, end_date_exclusive=end_date, limit=limit, stock_codes=product_values)
         label = "Sale units" if measure == "units" else "Gross sales (GBP)"
         return ProductsResponse(measure=measure, measure_label=label, currency="GBP", start_date=start_date, end_date_exclusive=end_date, products=records)
 
@@ -207,10 +211,12 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
         start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
         end_date: date = Query(alias="end_date", description="Exclusive event date (YYYY-MM-DD)."),
         limit: int = Query(default=100, ge=1, le=100),
+        stock_code: list[str] | None = Query(default=None),
         connection: psycopg.Connection = Depends(database_connection),
     ) -> CountriesResponse:
         validate_range(start_date, end_date)
-        records = countries_data(connection, start_date=start_date, end_date_exclusive=end_date, limit=limit)
+        product_values = _normalize_filters(stock_code, "stock_code", 64)
+        records = countries_data(connection, start_date=start_date, end_date_exclusive=end_date, limit=limit, stock_codes=product_values)
         return CountriesResponse(currency="GBP", scope_label="customer_country", start_date=start_date, end_date_exclusive=end_date, countries=records)
 
     @application.get(
@@ -229,13 +235,14 @@ def create_app(pool_override: ConnectionPool | None = None) -> FastAPI:
     def cancellations(
         start_date: date = Query(description="Inclusive event date (YYYY-MM-DD)."),
         end_date: date = Query(description="Exclusive event date (YYYY-MM-DD)."),
+        stock_code: list[str] | None = Query(default=None),
         connection: psycopg.Connection = Depends(database_connection),
     ) -> CancellationsResponse:
         validate_range(start_date, end_date)
         # Keep date coverage and metrics on one committed warehouse snapshot.
         connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         try:
-            metrics, coverage = cancellations_data(connection, start_date, end_date)
+            metrics, coverage = cancellations_data(connection, start_date, end_date, _normalize_filters(stock_code, "stock_code", 64))
         except LookupError:
             raise ApiFailure(503, "source_unavailable", "No active analytical source is available.") from None
         return CancellationsResponse(
