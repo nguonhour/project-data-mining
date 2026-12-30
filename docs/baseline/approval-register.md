@@ -28,3 +28,6 @@
 | Sprint 3 implementation acceptance | 26/26 SP accepted; 80/93 core project SP accepted. Administrative closure depends on actual ceremony records. | [Sprint 3 acceptance report](../sprints/sprint-03/acceptance-report.md) |
 
 The approval was reported by the project owner. Exact approval dates, signatures, meeting minutes and additional lecturer feedback were not supplied. Planning approval and implementation acceptance are tracked independently in the [Sprint 1 backlog](../sprints/sprint-01/backlog.md).
+
+| PB15 | **Accepted by Product Owner for 8 SP.** The Product Owner confirms that all five Team 15 members approved the TN03/TN04 targets. | [PB15 acceptance report](../sprints/sprint-04/acceptance-report.md) and [execution evidence](../sprints/sprint-04/pb15-execution.md) |
+| Sprint 4 implementation acceptance | 8/13 SP accepted; 88/93 overall core SP accepted. PB16 remains pending at 5 SP. Administrative Sprint 4 closure requires actual ceremony records. | [Sprint 4 acceptance report](../sprints/sprint-04/acceptance-report.md) |

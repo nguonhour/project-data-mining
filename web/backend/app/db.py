@@ -30,6 +30,10 @@ def create_pool(settings: Settings) -> ConnectionPool:
     )
     return ConnectionPool(
         conninfo=conninfo,
+        # A generic plan cannot account for the selectivity difference between
+        # broad date ranges and product-filtered requests. Keep bound parameters
+        # and allow PostgreSQL to plan each execution using their actual values.
+        kwargs={"prepare_threshold": None},
         min_size=settings.pool_min_size,
         max_size=settings.pool_max_size,
         timeout=settings.pool_timeout_seconds,
