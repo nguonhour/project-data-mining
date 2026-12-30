@@ -42,6 +42,7 @@ export interface OverviewResponse {
 export interface OverviewFilters {
   startDate: string
   endDateExclusive: string
+  stockCode?: string
 }
 
 export interface TrendPoint {
@@ -92,6 +93,7 @@ async function getJson<T>(path: string, fetcher: typeof fetch = fetch): Promise<
 
 function rangeQuery(filters: OverviewFilters): URLSearchParams {
   const query = new URLSearchParams({ start_date: filters.startDate, end_date: filters.endDateExclusive })
+  if (filters.stockCode) query.set('stock_code', filters.stockCode)
   return query
 }
 
@@ -116,11 +118,7 @@ export async function fetchOverview(
   filters?: OverviewFilters,
   fetcher: typeof fetch = fetch,
 ): Promise<OverviewResponse> {
-  const query = new URLSearchParams()
-  if (filters) {
-    query.set('start_date', filters.startDate)
-    query.set('end_date', filters.endDateExclusive)
-  }
+  const query = filters ? rangeQuery(filters) : new URLSearchParams()
   const suffix = query.size ? `?${query.toString()}` : ''
   const response = await fetcher(`/api/v1/analytics/overview${suffix}`, {
     headers: { Accept: 'application/json' },

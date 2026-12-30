@@ -392,5 +392,128 @@ class PB13CancellationTests(unittest.TestCase):
             self.assertEqual(self.client.get(self.endpoint, params=params).status_code, 422)
 
 
+class PB14SharedFilterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client_context = TestClient(create_app())
+        cls.client = cls.client_context.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client_context.__exit__(None, None, None)
+
+    def connect(self):
+        return self.enterContext(psycopg.connect(
+            host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]),
+            dbname=os.environ["DB_NAME"], user=os.environ["DB_USER"],
+            password=os.environ["DB_PASSWORD"], connect_timeout=3,
+        ))
+
+    def test_alphanumeric_product_filter_reconciles_across_all_analytics_endpoints(self):
+        start, end, code = "2009-12-01", "2009-12-03", "85123A"
+        connection = self.connect()
+        direct = connection.execute("""
+            SELECT COUNT(*) FILTER (WHERE dq11_review_status='clear'),
+                   COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status='sale'),0)::numeric(38,4),
+                   COALESCE(-SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status='cancellation'),0)::numeric(38,4),
+                   COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status IN ('sale','cancellation')),0)::numeric(38,4),
+                   COALESCE(SUM(quantity) FILTER (WHERE dq11_review_status='clear' AND record_status='sale'),0)::bigint
+              FROM retail_dw.v_active_transactions
+             WHERE full_date >= %s AND full_date < %s AND stock_code=%s
+        """, (start, end, code)).fetchone()
+        self.assertEqual(direct, (38, Decimal("2656.4100"), Decimal("2.9500"), Decimal("2653.4600"), 1011))
+
+        params = {"start_date": start, "end_date": end, "stock_code": code}
+        overview = self.client.get("/api/v1/analytics/overview", params=params)
+        self.assertEqual(overview.status_code, 200, overview.text)
+        self.assertEqual(overview.json()["filters"]["stock_codes"], [code])
+        self.assertEqual(overview.json()["metrics"]["eligible_transaction_lines"], direct[0])
+        self.assertEqual(overview.json()["metrics"]["gross_sales_gbp"], "2656.4100")
+        self.assertEqual(overview.json()["metrics"]["cancellation_amount_gbp"], "2.9500")
+        self.assertEqual(overview.json()["metrics"]["net_sales_gbp"], "2653.4600")
+
+        trend = self.client.get("/api/v1/analytics/sales-trend", params={**params, "metric": "net_sales_gbp"})
+        self.assertEqual(trend.status_code, 200, trend.text)
+        self.assertEqual(sum(Decimal(p["amount_gbp"] or "0") for p in trend.json()["points"]), Decimal("2653.4600"))
+
+        products = self.client.get("/api/v1/analytics/top-products", params=params)
+        self.assertEqual(products.status_code, 200, products.text)
+        self.assertEqual([(p["stock_code"], p["sale_units"], p["gross_sales_gbp"]) for p in products.json()["products"]], [(code, 1011, "2656.4100")])
+
+        countries = self.client.get("/api/v1/analytics/countries", params=params)
+        self.assertEqual(countries.status_code, 200, countries.text)
+        expected_countries = connection.execute("""
+            SELECT country_name, COUNT(*) FILTER (WHERE dq11_review_status='clear')::bigint,
+                   COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status IN ('sale','cancellation')),0)::numeric(38,4)
+              FROM retail_dw.v_active_transactions
+             WHERE full_date >= %s AND full_date < %s AND stock_code=%s
+             GROUP BY country_name
+             HAVING COUNT(*) FILTER (WHERE dq11_review_status='clear') > 0
+             ORDER BY 3 DESC, country_name ASC
+        """, (start, end, code)).fetchall()
+        self.assertEqual([(r["country_name"], r["eligible_lines"], Decimal(r["net_sales_gbp"])) for r in countries.json()["countries"]], expected_countries)
+
+        cancellations = self.client.get("/api/v1/analytics/cancellations", params=params)
+        self.assertEqual(cancellations.status_code, 200, cancellations.text)
+        cancel_metrics = connection.execute("""
+            SELECT COUNT(DISTINCT invoice_no) FILTER (WHERE record_status='cancellation'),
+                   COUNT(DISTINCT invoice_no) FILTER (WHERE record_status IN ('sale','cancellation')),
+                   COALESCE(SUM(sales_amount) FILTER (WHERE record_status='cancellation'),0)::numeric(38,4)
+              FROM retail_dw.v_active_transactions
+             WHERE dq11_review_status='clear' AND full_date >= %s AND full_date < %s AND stock_code=%s
+               AND record_status IN ('sale','cancellation')
+        """, (start, end, code)).fetchone()
+        self.assertEqual(cancellations.json()["metrics"]["cancellation_invoices"], cancel_metrics[0])
+        self.assertEqual(cancellations.json()["metrics"]["eligible_invoices"], cancel_metrics[1])
+        self.assertEqual(cancellations.json()["metrics"]["cancellation_signed_gbp"], format(cancel_metrics[2], ".4f"))
+
+    def test_valid_nonmatching_filter_returns_empty_results_and_zero_summary(self):
+        params = {"start_date": "2009-12-01", "end_date": "2009-12-03", "stock_code": "NO-MATCH-PB14"}
+        overview = self.client.get("/api/v1/analytics/overview", params=params).json()
+        self.assertEqual(overview["metrics"]["eligible_transaction_lines"], 0)
+        self.assertEqual([d["gross_sales_gbp"] for d in overview["date_processing"]], ["0.0000", "0.0000"])
+        self.assertEqual([d["net_sales_gbp"] for d in overview["date_processing"]], ["0.0000", "0.0000"])
+        self.assertEqual(self.client.get("/api/v1/analytics/top-products", params=params).json()["products"], [])
+        self.assertEqual(self.client.get("/api/v1/analytics/countries", params=params).json()["countries"], [])
+        cancellation = self.client.get("/api/v1/analytics/cancellations", params=params).json()["metrics"]
+        self.assertEqual(cancellation["eligible_invoices"], 0)
+        self.assertIsNone(cancellation["cancellation_invoice_share_percent"])
+
+    def test_filtered_overview_daily_chart_values_match_direct_facts_and_kpis(self):
+        params = {"start_date": "2009-12-01", "end_date": "2009-12-03", "stock_code": "85123A"}
+        response = self.client.get("/api/v1/analytics/overview", params=params)
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        direct_rows = self.connect().execute("""
+            SELECT full_date,
+                   COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status='sale'),0)::numeric(38,4),
+                   COALESCE(SUM(sales_amount) FILTER (WHERE dq11_review_status='clear' AND record_status IN ('sale','cancellation')),0)::numeric(38,4)
+              FROM retail_dw.v_active_transactions
+             WHERE full_date >= %s AND full_date < %s AND stock_code=%s
+             GROUP BY full_date ORDER BY full_date
+        """, (params["start_date"], params["end_date"], params["stock_code"])).fetchall()
+        direct = {row[0].isoformat(): (format(row[1], ".4f"), format(row[2], ".4f")) for row in direct_rows}
+        dates = body["date_processing"]
+        for item in dates:
+            if item["event_date"] in direct:
+                self.assertEqual((item["gross_sales_gbp"], item["net_sales_gbp"]), direct[item["event_date"]])
+            elif item["status"] == "not_processed":
+                self.assertIsNone(item["gross_sales_gbp"])
+                self.assertIsNone(item["net_sales_gbp"])
+            else:
+                self.assertEqual((item["gross_sales_gbp"], item["net_sales_gbp"]), ("0.0000", "0.0000"))
+        self.assertEqual(sum(Decimal(d["gross_sales_gbp"]) for d in dates if d["gross_sales_gbp"] is not None), Decimal(body["metrics"]["gross_sales_gbp"]))
+        self.assertEqual(sum(Decimal(d["net_sales_gbp"]) for d in dates if d["net_sales_gbp"] is not None), Decimal(body["metrics"]["net_sales_gbp"]))
+        self.assertEqual(body["metrics"]["gross_sales_gbp"], "2656.4100")
+        self.assertEqual(body["metrics"]["net_sales_gbp"], "2653.4600")
+
+    def test_invalid_product_filters_are_rejected_consistently(self):
+        for value in ("", "   ", "x" * 65, "bad\x01code"):
+            with self.subTest(value=repr(value)):
+                response = self.client.get("/api/v1/analytics/overview", params={"stock_code": value})
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()["error"]["code"], "invalid_filter")
+
+
 if __name__ == "__main__":
     unittest.main()

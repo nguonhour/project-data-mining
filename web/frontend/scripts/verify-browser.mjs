@@ -8,8 +8,9 @@ const evidenceDir = path.join(root, 'docs/sprints/sprint-03/evidence')
 const chromePath = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 await mkdir(evidenceDir, { recursive: true })
 
-async function readCancellations(page, start, end) {
+async function readCancellations(page, start, end, stockCode) {
   const url = new URL(`/api/v1/analytics/cancellations?start_date=${start}&end_date=${end}`, page.url())
+  if (stockCode) url.searchParams.set('stock_code', stockCode)
   const response = await page.request.get(url.toString())
   assert.equal(response.status(), 200, await response.text())
   return response.json()
@@ -56,14 +57,72 @@ try {
 
   await desktop.getByLabel('Start date').fill('2009-12-02')
   await desktop.getByLabel('Exclusive end date').fill('2009-12-03')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.locator('.metric-card').filter({ hasText: 'Net sales' }).getByText('£62,763.59').waitFor()
   assert.match(await desktop.locator('.metric-card').filter({ hasText: 'DQ11-clear transaction lines' }).innerText(), /3,277/)
   assert.match(await desktop.locator('.metric-card').filter({ hasText: 'Identified customers' }).innerText(), /94/)
   await desktop.getByLabel('Start date').fill('2009-12-01')
   await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.locator('.metric-card').filter({ hasText: 'Net sales' }).getByText('£115,936.62').waitFor()
+
+  await desktop.getByLabel('Exclusive end date').fill('2009-12-03')
+  await desktop.getByLabel('Product code').fill('85123A')
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
+  await desktop.locator('.metric-card').filter({ hasText: 'DQ11-clear transaction lines' }).getByText('38').waitFor()
+  await desktop.locator('.metric-card').filter({ hasText: 'Gross sales' }).getByText('£2,656.41').waitFor()
+  await desktop.locator('.metric-card').filter({ hasText: 'Net sales' }).getByText('£2,653.46').waitFor()
+  const filteredChartGross = await desktop.locator('.sales-chart .gross-bar title').allTextContents()
+  const filteredChartNet = await desktop.locator('.sales-chart .net-bar title').allTextContents()
+  assert.deepEqual(filteredChartGross, ['Gross sales: £702.4200', 'Gross sales: £1953.9900'])
+  assert.deepEqual(filteredChartNet, ['Net sales: £699.4700', 'Net sales: £1953.9900'])
+  assert.match(await desktop.locator('.coverage-scope-note').innerText(), /warehouse-wide ingestion/)
+  await desktop.screenshot({ path: path.join(evidenceDir, 'pb14-product-filter-desktop.png'), fullPage: true, animations: 'disabled' })
+  await desktop.getByRole('link', { name: 'Sales analytics' }).click()
+  await desktop.locator('.trend-coverage').getByText(/£699.47/).waitFor()
+  await desktop.locator('.trend-coverage').getByText(/£1,953.99/).waitFor()
+  await desktop.getByRole('link', { name: 'Product analytics' }).click()
+  await desktop.getByRole('row').filter({ hasText: '85123A' }).waitFor()
+  assert.match(await desktop.locator('.analytics-table').innerText(), /1,011/)
+  await desktop.getByRole('link', { name: 'Country analytics' }).click()
+  await desktop.getByRole('row').filter({ hasText: 'Netherlands' }).getByText('£1,224.00').waitFor()
+  await desktop.getByRole('link', { name: 'Cancellation analytics' }).click()
+  const filteredCancellation = await readCancellations(desktop, '2009-12-01', '2009-12-03', '85123A')
+  await checkCancellationMetrics(desktop, filteredCancellation.metrics)
+  assert.equal(filteredCancellation.metrics.cancellation_amount_gbp, '2.9500')
+  await desktop.getByRole('link', { name: 'Overview' }).click()
+
+  await desktop.getByRole('button', { name: 'Reset filters' }).click()
+  await desktop.locator('.metric-card').filter({ hasText: 'DQ11-clear transaction lines' }).getByText('6,500').waitFor()
+  assert.deepEqual(await desktop.locator('.sales-chart .gross-bar title').allTextContents(), ['Gross sales: £54513.5000', 'Gross sales: £63352.5100'])
+  assert.deepEqual(await desktop.locator('.sales-chart .net-bar title').allTextContents(), ['Net sales: £53173.0300', 'Net sales: £62763.5900'])
+  assert.equal(await desktop.getByLabel('Product code').inputValue(), '')
+  assert.equal(await desktop.getByLabel('Start date').inputValue(), '2009-12-01')
+  assert.equal(await desktop.getByLabel('Exclusive end date').inputValue(), '2009-12-04')
+  await desktop.getByLabel('Product code').fill('x'.repeat(65))
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
+  await desktop.getByRole('alert').getByText(/Product code must be 1 to 64 printable characters/).waitFor()
+  await desktop.getByLabel('Product code').fill('')
+  await desktop.getByLabel('Start date').fill('2009-12-03')
+  await desktop.getByLabel('Exclusive end date').fill('2009-12-03')
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
+  await desktop.getByRole('alert').getByText(/Choose a start date before the exclusive end date/).waitFor()
+  await desktop.getByLabel('Start date').fill('2009-12-01')
+  await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
+  await desktop.getByLabel('Product code').fill('NO-MATCH-PB14')
+  const noMatchOverviewResponse = desktop.waitForResponse(response => response.url().includes('/api/v1/analytics/overview') && response.url().includes('stock_code=NO-MATCH-PB14'))
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
+  assert.equal((await (await noMatchOverviewResponse).json()).metrics.eligible_transaction_lines, 0)
+  await desktop.locator('.metric-card').filter({ hasText: 'DQ11-clear transaction lines' }).getByText('0', { exact: true }).waitFor()
+  const noMatchResponse = desktop.waitForResponse(response => response.url().includes('/api/v1/analytics/top-products') && response.url().includes('stock_code=NO-MATCH-PB14'))
+  await desktop.getByRole('link', { name: 'Product analytics' }).click()
+  const emptyProductsResponse = await noMatchResponse
+  assert.deepEqual(emptyProductsResponse.status(), 200)
+  assert.deepEqual((await emptyProductsResponse.json()).products, [])
+  await desktop.getByText('No eligible product sales in this range').waitFor()
+  await desktop.getByRole('button', { name: 'Reset filters' }).click()
+  await desktop.getByRole('link', { name: 'Overview' }).click()
+  await desktop.locator('.metric-card').filter({ hasText: 'DQ11-clear transaction lines' }).getByText('6,500').waitFor()
 
   await desktop.getByRole('link', { name: 'Sales analytics' }).click()
   await desktop.getByRole('heading', { name: 'Sales trends' }).waitFor()
@@ -89,7 +148,7 @@ try {
   assert.ok(countryApi.some(row => row.country_name === 'United Kingdom'))
   await desktop.getByLabel('Start date').fill('2012-01-01')
   await desktop.getByLabel('Exclusive end date').fill('2012-01-02')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.getByText('No eligible country sales in this range').waitFor()
   await desktop.getByRole('link', { name: 'Product analytics' }).click()
   await desktop.getByText('No eligible product sales in this range').waitFor()
@@ -97,27 +156,27 @@ try {
   await desktop.getByText('Outside source', { exact: true }).waitFor()
   await desktop.getByLabel('Start date').fill('2009-12-01')
   await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.locator('.trend-coverage').getByText(/£62,763.59/).waitFor()
   await desktop.getByRole('link', { name: 'Cancellation analytics' }).click()
   const partial = await readCancellations(desktop, '2009-12-01', '2009-12-04')
   await checkCancellationMetrics(desktop, partial.metrics)
   await desktop.getByRole('heading', { name: 'Partially processed range' }).waitFor()
-  await desktop.screenshot({ path: path.join(evidenceDir, 'pb13-cancellations-desktop.png'), fullPage: true, animations: 'disabled' })
+  await desktop.screenshot({ path: path.join(evidenceDir, 'pb14-cancellations-desktop.png'), fullPage: true, animations: 'disabled' })
 
   await desktop.getByLabel('Exclusive end date').fill('2009-12-02')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   const dayOne = await readCancellations(desktop, '2009-12-01', '2009-12-02')
   await checkCancellationMetrics(desktop, dayOne.metrics)
   assert.equal(await desktop.getByRole('heading', { name: 'Partially processed range' }).count(), 0)
 
   await desktop.getByLabel('Start date').fill('2009-12-03')
   await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.getByText('No committed dates in this range.').waitFor()
   assert.equal(await desktop.getByRole('region', { name: 'Cancellation metrics' }).count(), 0)
   await desktop.getByLabel('Start date').fill('2009-12-01')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await checkCancellationMetrics(desktop, partial.metrics)
   const pb12NormalErrors = [...errors]
 
@@ -128,7 +187,7 @@ try {
     body: JSON.stringify({ error: { code: 'database_unavailable', message: 'Analytical data is temporarily unavailable.' } }),
   }))
   await desktop.getByLabel('Exclusive end date').fill('2009-12-04')
-  await desktop.getByRole('button', { name: /Apply dates/ }).click()
+  await desktop.getByRole('button', { name: /Apply filters/ }).click()
   await desktop.getByRole('alert').getByText('Analytical data is temporarily unavailable.').waitFor()
 
   const mobileChecks = []
@@ -200,7 +259,7 @@ try {
         assert.equal(values, '-208.7500')
       }
 
-      for (const selector of ['h1', 'input[type=date]', '.apply-button', '.analytics-controls select', 'main svg[role=img]', 'main table']) {
+      for (const selector of ['h1', 'input[type=date]', 'input[aria-label="Product code"]', '.apply-button', '.reset-button', '.analytics-controls select', 'main svg[role=img]', 'main table']) {
         for (const element of await mobile.locator(selector).all()) {
           await element.scrollIntoViewIfNeeded()
           const reachable = await element.evaluate(node => {
@@ -222,18 +281,16 @@ try {
       }))
       assert.deepEqual(layout, { viewport: width, main: width, document: width, drawer: 'none', drawerAnimations: 0 })
       mobileChecks.push({ width, title, ...layout })
-      if (slug === 'cancellations' && width === 390) {
-        const name = 'pb13-cancellations-mobile-390.png'
-        await mobile.evaluate(() => window.scrollTo(0, 0))
-        await mobile.screenshot({ path: path.join(evidenceDir, name), fullPage: true, animations: 'disabled' })
-        screenshots.push(name)
-      }
+      const name = `pb14-${slug}-${width}.png`
+      await mobile.evaluate(() => window.scrollTo(0, 0))
+      await mobile.screenshot({ path: path.join(evidenceDir, name), fullPage: true, animations: 'disabled' })
+      screenshots.push(name)
     }
     assert.deepEqual(mobileErrors, [], `mobile errors at ${width}px`)
     await mobile.close()
   }
   assert.deepEqual(pb12NormalErrors, [], 'desktop normal-operation browser errors')
-  console.log(JSON.stringify({ mobileChecks, screenshots: ['pb13-cancellations-desktop.png', ...screenshots], partial, dayOne, normalOperationErrors: pb12NormalErrors.length }, null, 2))
+  console.log(JSON.stringify({ mobileChecks, screenshots: ['pb14-product-filter-desktop.png', ...screenshots], partial, dayOne, normalOperationErrors: pb12NormalErrors.length }, null, 2))
   await desktop.close()
 } finally {
   await browser.close()

@@ -1,6 +1,6 @@
 # RetailInsight
 
-RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1 and Sprint 2 implementation have Product Owner acceptance. The local historical batch pipeline and warehouse publication foundation are implemented. The Product Owner has accepted the FastAPI and Vue/D3 overview dashboard and the PB12 trend, product and customer-country analytics pages.
+RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1, Sprint 2 and Sprint 3 implementation work has Product Owner acceptance. The local historical batch pipeline, PostgreSQL warehouse, FastAPI service and Vue/D3 analytics dashboard are implemented. Sprint 4 system testing and final delivery artifacts remain.
 
 ## Project baseline
 
@@ -146,11 +146,16 @@ a run. Full-history replay and distributed deployment remain unverified. The
 Sprint 2 acceptance and administrative status are summarized in the
 [acceptance report](docs/sprints/sprint-02/acceptance-report.md) and
 [closure report](docs/sprints/sprint-02/closure-report.md). The Product Owner
-has accepted PB10, PB11 and PB12. Sprint 3 accepted progress is 18/26
-and overall core acceptance is 72/93. PB13 and PB14 remain pending. See the
+has accepted PB10–PB14. Sprint 3 accepted progress is 26/26 and overall core
+acceptance is 80/93. Remaining core work is PB15 system testing (8 SP) and
+PB16 final report, presentation and demonstration (5 SP). Full-history replay,
+system-scale performance and API p95 remain unverified; the one 15.605 ms
+warm-cache SQL observation is not an API p95 benchmark. Optional machine
+learning remains outside core scope. See the
 [Sprint 3 backlog](docs/sprints/sprint-03/backlog.md) and
 [PB10 evidence](docs/sprints/sprint-03/pb10-execution.md),
-[PB12 evidence](docs/sprints/sprint-03/pb12-execution.md).
+[PB12 evidence](docs/sprints/sprint-03/pb12-execution.md), and
+[Sprint 4 readiness](docs/sprints/sprint-04/readiness.md).
 [PB11 backend setup](infra/backend/README.md) starts the local read-only API;
 open Swagger UI at `http://localhost:8088/docs`.
 [Documentation index](docs/README.md)

@@ -1,18 +1,21 @@
 # Sprint 3 review record
 
-The Product Owner accepted PB10, PB11 and PB12 for 18 story points. The accepted evidence
-covers parameterized date/product/country analytics contracts, DOC-09 fixture
-expectations, direct aggregation reconciliation on the two published dates,
-DQ11 gating, and 14 passing PB10 automated tests.
+The Product Owner accepted PB10–PB14 for all 26 Sprint 3 story points. The
+accepted work covers analytical SQL contracts, the read-only FastAPI and
+Vue/D3 application, trend/product/country/cancellation views, shared filters,
+reset and validation behavior, DQ11 KPI eligibility, direct PostgreSQL
+reconciliation and the corrected filtered Overview chart.
 
-Sprint 3 accepted progress is **18/26 SP** and overall core project acceptance is
-**72/93 SP**. PB13 is ready for Product Owner review and PB14 remains unstarted. The measured 15.605 ms warm-cache
+Sprint 3 accepted progress is **26/26 SP** and overall core project acceptance is
+**80/93 SP**. The measured 15.605 ms warm-cache
 query execution is one database observation and is not an API p95 benchmark.
 Full-history performance remains unverified.
 
-This record updates implementation acceptance. No Sprint 3 review meeting
+This record summarizes implementation acceptance. No Sprint 3 review meeting
 date, attendees, demonstration, minutes or team feedback were supplied; it
-does not claim that a review meeting occurred.
+does not claim that a review meeting occurred. See the prepared [Sprint 3
+execution](execution-report.md), [acceptance](acceptance-report.md),
+[retrospective](retrospective.md) and [closure](closure-report.md) records.
 
 ## PB11 implementation review preparation
 

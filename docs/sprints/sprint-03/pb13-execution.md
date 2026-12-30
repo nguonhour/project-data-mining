@@ -71,3 +71,10 @@ processed-empty window was verified by fixture. Mobile results are Chrome
 viewport checks. Full-history performance remains unmeasured. PB13 is ready
 for Product Owner review. Accepted progress remains **18/26 SP** for Sprint 3
 and **72/93 SP** overall.
+
+## Product Owner acceptance — 2026-12-30
+
+The Product Owner formally accepted PB13 for **3 SP**. Sprint 3 accepted
+progress then became 21/26 SP and overall core acceptance 75/93 SP. The
+acceptance and final Sprint 3 totals are recorded in
+[acceptance-criteria.md](acceptance-criteria.md).

@@ -21,6 +21,10 @@
 | PB09 | Accepted by Product Owner, 8 SP | [PB09 execution evidence](../sprints/sprint-02/pb09-execution.md) |
 | Sprint 2 implementation acceptance | 29/29 SP accepted; 54/93 core project SP accepted. Administrative closure and retrospective meeting outcomes are not attested here. | [Sprint 2 acceptance report](../sprints/sprint-02/acceptance-report.md) |
 | PB10 | Accepted by Product Owner, 5 SP, based on verified query contracts, DOC-09 fixtures, direct fact reconciliation and 14 passing automated tests | [PB10 execution evidence](../sprints/sprint-03/pb10-execution.md) |
-| Sprint 3 implementation acceptance | 5/26 SP accepted; 59/93 core project SP accepted. | [Sprint 3 acceptance record](../sprints/sprint-03/acceptance-criteria.md) |
+| PB11 | Accepted by Product Owner, 5 SP, for the verified FastAPI and Vue/D3 overview | [PB11 execution evidence](../sprints/sprint-03/pb11-execution.md) |
+| PB12 | Accepted by Product Owner, 8 SP, for F19–F21 | [PB12 execution evidence](../sprints/sprint-03/pb12-execution.md) |
+| PB13 | Accepted by Product Owner, 3 SP, for F22 cancellation analytics | [PB13 execution evidence](../sprints/sprint-03/pb13-execution.md) |
+| PB14 | Accepted by Product Owner, 5 SP, for F23 shared filters and verified cross-page/chart behavior | [PB14 execution evidence](../sprints/sprint-03/pb14-execution.md) |
+| Sprint 3 implementation acceptance | 26/26 SP accepted; 80/93 core project SP accepted. Administrative closure depends on actual ceremony records. | [Sprint 3 acceptance report](../sprints/sprint-03/acceptance-report.md) |
 
 The approval was reported by the project owner. Exact approval dates, signatures, meeting minutes and additional lecturer feedback were not supplied. Planning approval and implementation acceptance are tracked independently in the [Sprint 1 backlog](../sprints/sprint-01/backlog.md).
