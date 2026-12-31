@@ -1,0 +1,60 @@
+name: retailinsight-pb16-demo
+
+services:
+  db:
+    image: postgres:18.7-bookworm
+    env_file:
+      - ../postgres/.env
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$POSTGRES_PASSWORD\" psql -X -w -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -Atqc 'SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    volumes:
+      - expanded_warehouse:/var/lib/postgresql
+    networks: [demo]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: web/backend/Dockerfile
+    env_file:
+      - .env.pb16-demo
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks: [demo]
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infra/backend/gateway.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8089:8088"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks: [demo]
+
+networks:
+  demo:
+
+volumes:
+  expanded_warehouse:
+    external: true
+    name: retailinsight-pb15-backfill-pilot_warehouse

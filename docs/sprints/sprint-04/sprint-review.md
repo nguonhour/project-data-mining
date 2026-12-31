@@ -18,4 +18,19 @@ The approved limitations remain. The remaining 560 historical windows,
 independent-machine setup, cold-start performance, concurrent performance,
 full-history performance, and normal midnight scheduling are unverified.
 The accepted demo schedule evidence applies to accelerated local operation.
-No PB16 implementation or administrative sprint-closure ceremony is recorded.
+PB16 delivery materials are prepared for review; see
+[PB16 execution evidence](pb16-execution.md). The expanded-warehouse gateway
+and read-only API are verified at port 8089 against PostgreSQL using a
+separate least-privilege role. The browser walkthrough and expanded UI
+screenshots remain pending because the local browser-control bridge could not
+attach to Chrome. No formal Sprint 4 review, retrospective, or administrative
+sprint-closure ceremony is recorded.
+
+## PB16 delivery preparation status
+
+The report and exports, presentation, speaking plan, demo guide and checklists
+are prepared for Product Owner review. The accepted 179-window release and
+all PB15 limitations are carried forward. Expanded API/data checks passed;
+browser screenshots and actual rehearsal remain pending. This update records
+implementation evidence, not a meeting, feedback, or Product Owner acceptance.
+Sprint 4 remains at 8/13 SP; total core acceptance remains 88/93 SP.

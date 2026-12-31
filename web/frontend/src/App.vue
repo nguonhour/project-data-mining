@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SalesChart from './components/SalesChart.vue'
 import TrendPage from './components/TrendPage.vue'
 import ProductsPage from './components/ProductsPage.vue'
@@ -69,6 +69,21 @@ const days = computed(() => overview.value?.date_processing ?? [])
 const processedDays = computed(() => days.value.filter(day => day.status === 'processed'))
 const unprocessedDays = computed(() => days.value.filter(day => day.status === 'not_processed'))
 const emptyDays = computed(() => days.value.filter(day => day.status === 'processed_empty'))
+const coverageDialog = ref<HTMLDialogElement | null>(null)
+const coverageCloseButton = ref<HTMLButtonElement | null>(null)
+const coverageTableWrap = ref<HTMLDivElement | null>(null)
+const coveragePage = ref(1)
+const coverageStatus = ref('all')
+const coveragePageSize = 25
+const coverageSortedDays = computed(() => [...days.value].sort((left, right) => right.event_date.localeCompare(left.event_date)))
+const filteredCoverageDays = computed(() => coverageStatus.value === 'all'
+  ? coverageSortedDays.value
+  : coverageSortedDays.value.filter(day => day.status === coverageStatus.value))
+const coveragePageCount = computed(() => Math.max(1, Math.ceil(filteredCoverageDays.value.length / coveragePageSize)))
+const visibleCoverageDays = computed(() => {
+  const start = (coveragePage.value - 1) * coveragePageSize
+  return filteredCoverageDays.value.slice(start, start + coveragePageSize)
+})
 const sourceDateSpan = computed(() => {
   if (!overview.value) return 0
   const first = Date.parse(`${overview.value.source.data_start_date}T00:00:00Z`)
@@ -79,6 +94,29 @@ const rangeLabel = computed(() => {
   if (!overview.value?.filters.start_date || !overview.value.filters.end_date_exclusive) return 'All committed dates'
   return `${formatDate(overview.value.filters.start_date)} – ${formatDate(addPreviousDay(overview.value.filters.end_date_exclusive))}`
 })
+
+watch(coverageStatus, () => { coveragePage.value = 1 })
+watch(coveragePageCount, count => { coveragePage.value = Math.min(coveragePage.value, count) })
+watch(coveragePage, async () => {
+  await nextTick()
+  if (coverageTableWrap.value) coverageTableWrap.value.scrollTop = 0
+})
+
+async function openCoverageDialog() {
+  coveragePage.value = 1
+  coverageStatus.value = 'all'
+  await nextTick()
+  if (coverageDialog.value && !coverageDialog.value.open) coverageDialog.value.showModal()
+  coverageCloseButton.value?.focus()
+}
+
+function closeCoverageDialog() {
+  if (coverageDialog.value?.open) coverageDialog.value.close()
+}
+
+function onCoverageDialogClick(event: MouseEvent) {
+  if (event.target === coverageDialog.value) closeCoverageDialog()
+}
 
 function addPreviousDay(value: string): string {
   const date = new Date(`${value}T00:00:00Z`)
@@ -253,9 +291,63 @@ function metricCards(data: OverviewResponse) {
               <p class="coverage-scope-note">Window and row counts reflect warehouse-wide ingestion. KPI and chart amounts follow the selected filters.</p>
               <div class="progress-track" role="progressbar" :aria-valuenow="overview.source.committed_window_count" :aria-valuemax="sourceDateSpan" aria-label="Committed historical windows"><span :style="{ width: `${Math.max(1, overview.source.committed_window_count / sourceDateSpan * 100)}%` }" /></div>
               <div class="latest-row"><span><i class="check-dot">✓</i>Latest committed event</span><strong>{{ overview.source.latest_committed_event_date ? formatDate(overview.source.latest_committed_event_date) : 'No committed events' }}</strong></div>
-              <div class="date-status-list"><div v-for="day in days" :key="day.event_date" class="date-status-row"><span>{{ formatDate(day.event_date) }}</span><span v-if="day.status === 'processed'" class="date-badge done">Processed · {{ day.accepted_rows.toLocaleString() }} lines</span><span v-else-if="day.status === 'processed_empty'" class="date-badge empty">Processed · no source rows</span><span v-else-if="day.status === 'not_processed'" class="date-badge pending">Not processed</span><span v-else class="date-badge empty">{{ day.status.replaceAll('_', ' ') }}</span></div></div>
+              <div class="coverage-details-link">
+                <span>{{ days.length.toLocaleString() }} dates in selected range</span>
+                <button type="button" @click="openCoverageDialog">View daily coverage <span aria-hidden="true">→</span></button>
+              </div>
             </article>
           </section>
+
+          <dialog ref="coverageDialog" class="coverage-dialog" aria-labelledby="coverage-dialog-title" @click="onCoverageDialogClick">
+            <div class="coverage-dialog-content">
+              <header class="coverage-dialog-header">
+                <div>
+                  <p class="eyebrow">DATA FRESHNESS</p>
+                  <h2 id="coverage-dialog-title">Daily coverage</h2>
+                  <p>{{ filteredCoverageDays.length.toLocaleString() }} dates · newest first</p>
+                </div>
+                <button ref="coverageCloseButton" class="coverage-dialog-close" type="button" aria-label="Close daily coverage" @click="closeCoverageDialog">×</button>
+              </header>
+              <div class="coverage-dialog-toolbar">
+                <label for="coverage-status-filter">Status</label>
+                <select id="coverage-status-filter" v-model="coverageStatus">
+                  <option value="all">All statuses</option>
+                  <option value="processed">Processed with accepted rows</option>
+                  <option value="processed_empty">Processed empty</option>
+                  <option value="processed_no_accepted">Processed with no accepted rows</option>
+                  <option value="not_processed">Not processed</option>
+                  <option value="outside_source">Outside source period</option>
+                </select>
+                <span class="coverage-result-count">{{ filteredCoverageDays.length.toLocaleString() }} dates</span>
+              </div>
+              <div ref="coverageTableWrap" class="coverage-dialog-table-wrap">
+                <table class="coverage-dialog-table">
+                  <thead><tr><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Accepted rows</th></tr></thead>
+                  <tbody>
+                    <tr v-for="day in visibleCoverageDays" :key="day.event_date">
+                      <td>{{ formatDate(day.event_date) }}</td>
+                      <td>
+                        <span v-if="day.status === 'processed'" class="date-badge done">Processed</span>
+                        <span v-else-if="day.status === 'processed_empty'" class="date-badge empty">Processed empty</span>
+                        <span v-else-if="day.status === 'not_processed'" class="date-badge pending">Not processed</span>
+                        <span v-else-if="day.status === 'processed_no_accepted'" class="date-badge empty">No accepted rows</span>
+                        <span v-else-if="day.status === 'outside_source'" class="date-badge pending">Outside source period</span>
+                      </td>
+                      <td>{{ day.accepted_rows.toLocaleString() }}</td>
+                    </tr>
+                    <tr v-if="!visibleCoverageDays.length"><td colspan="3" class="coverage-no-results">No dates match this status.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <footer class="coverage-pagination" aria-label="Daily coverage pages">
+                <span>Page {{ coveragePage }} of {{ coveragePageCount }}</span>
+                <div>
+                  <button type="button" :disabled="coveragePage <= 1" @click="coveragePage -= 1">Previous</button>
+                  <button type="button" :disabled="coveragePage >= coveragePageCount" @click="coveragePage += 1">Next</button>
+                </div>
+              </footer>
+            </div>
+          </dialog>
           <footer class="page-footer"><span>RetailInsight · Historical retail data · GBP</span><span>Source: active committed warehouse snapshot</span></footer>
           </template>
         </template>

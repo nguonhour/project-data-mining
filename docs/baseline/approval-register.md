@@ -31,3 +31,4 @@ The approval was reported by the project owner. Exact approval dates, signatures
 
 | PB15 | **Accepted by Product Owner for 8 SP.** The Product Owner confirms that all five Team 15 members approved the TN03/TN04 targets. | [PB15 acceptance report](../sprints/sprint-04/acceptance-report.md) and [execution evidence](../sprints/sprint-04/pb15-execution.md) |
 | Sprint 4 implementation acceptance | 8/13 SP accepted; 88/93 overall core SP accepted. PB16 remains pending at 5 SP. Administrative Sprint 4 closure requires actual ceremony records. | [Sprint 4 acceptance report](../sprints/sprint-04/acceptance-report.md) |
+| PB16 delivery preparation | Report, PDF, editable presentation, presentation PDF, script, demo guide and release checklists prepared on `feature/pb16-final-delivery`; no PB16 acceptance recorded. | [PB16 execution evidence](../sprints/sprint-04/pb16-execution.md) |
