@@ -1,6 +1,6 @@
 # RetailInsight
 
-RetailInsight is a data engineering and analytics mini-project for historical retail transactions. Sprint 1, Sprint 2 and Sprint 3 implementation work has Product Owner acceptance. The local historical batch pipeline, PostgreSQL warehouse, FastAPI service and Vue/D3 analytics dashboard are implemented. Sprint 4 system testing and final delivery artifacts remain.
+RetailInsight is a data engineering and analytics mini-project for historical retail transactions. PB01–PB15 are accepted (88/93 core story points). The local historical batch pipeline, PostgreSQL warehouse, FastAPI service and Vue/D3 analytics dashboard are implemented. PB16 final delivery artifacts are prepared for Product Owner review; PB16 acceptance and Sprint 4 closure remain pending.
 
 ## Project baseline
 
@@ -131,6 +131,29 @@ the warehouse, and Spark runs in its own Python environment.
 [Setup, scheduling and recovery](airflow/README.md) ·
 [PB09 execution evidence](docs/sprints/sprint-02/pb09-execution.md)
 
+## Dataset attribution
+
+The project uses UCI's [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), DOI [10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D), under CC BY 4.0. The source manifest records its checksum, attribution, license and actual workbook metadata. The original workbook and generated Parquet/attempt artifacts are excluded from Git; provide the registered workbook locally before rerunning acquisition or conversion.
+
+## Application and regression tests
+
+The PostgreSQL service is started and migrated with the [warehouse instructions](infra/postgres/README.md). The read-only API and same-origin Vue dashboard run through the [backend/Nginx setup](infra/backend/README.md); Swagger is at `http://localhost:8088/docs` and the dashboard is at `http://localhost:8088/`. Do not expose PostgreSQL or put credentials in tracked files.
+
+Run frontend checks with the pinned Node 24.15.0 container from the repository root:
+
+```bash
+docker run --rm -v "$PWD/web/frontend:/workspace" -w /workspace node:24.15.0-alpine3.22 npm ci
+docker run --rm -v "$PWD/web/frontend:/workspace" -w /workspace node:24.15.0-alpine3.22 npm test
+docker run --rm -v "$PWD/web/frontend:/workspace" -w /workspace node:24.15.0-alpine3.22 npm run build
+```
+
+Run the backend/API suite in the running API container as documented in
+[`infra/backend/README.md`](infra/backend/README.md#tests). Other fixture and
+integration suites are listed in their [Sprint 4 test traceability matrix](docs/sprints/sprint-04/test-traceability.md).
+The accepted PB15 figures cover the documented bounded datasets and local
+conditions; they are not full-history, cold-start, concurrent or distributed
+claims.
+
 ## Current status
 
 The Product Owner has accepted PB04 conversion and profiling, PB05 local
@@ -162,3 +185,13 @@ remains pending. Optional machine learning remains outside core scope. See the
 [PB11 backend setup](infra/backend/README.md) starts the local read-only API;
 open Swagger UI at `http://localhost:8088/docs`.
 [Documentation index](docs/README.md)
+
+## Final delivery package (PB16)
+
+The [final academic report source](docs/release/final-report.md) and [PDF](docs/release/RetailInsight_Final_Report.pdf), editable [PowerPoint deck](docs/release/RetailInsight_Presentation.pptx) and [presentation PDF](docs/release/RetailInsight_Presentation.pdf), [speaker script](docs/release/presentation-script.md), [live-demo guide](docs/release/live-demo-guide.md), [rehearsal checklist](docs/release/rehearsal-checklist.md), and [release checklist](docs/release/final-release-checklist.md) are prepared. See [PB16 execution evidence](docs/sprints/sprint-04/pb16-execution.md).
+
+**Demo scope:** the available live application on port 8088 is connected to the 6,500-fact development warehouse. The separate preserved PB15 volume is now reachable through the read-only PB16 gateway at port 8089, and its API totals reconcile to 216,257 facts. The browser walkthrough and new expanded-data screenshots remain pending; do not present port 8088 as the expanded warehouse. PB16 is pending Product Owner review (Sprint 4 8/13 SP; overall core 88/93 SP). The official lecturer submission deadline and team rehearsal remain unconfirmed/pending.
+
+Confirmed Team 15 members, student IDs, roles, capacity and the current
+planning baseline are in the [team register](docs/baseline/team-register.md)
+and [management baseline](docs/baseline/project-baseline.md).

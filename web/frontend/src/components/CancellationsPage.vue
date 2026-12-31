@@ -68,17 +68,17 @@ const shareWidth = scaleLinear().domain([0, 100]).range([0, 400]).clamp(true)
     <template v-else>
       <section class="metric-grid" aria-label="Cancellation metrics">
         <article class="metric-card">
-          <div class="metric-top">Cancellation invoices</div>
+          <div class="metric-top">Cancellation invoice count</div>
           <strong class="metric-value">{{ data.metrics.cancellation_invoices.toLocaleString() }}</strong>
           <span class="metric-note">Distinct validated cancellation invoice IDs</span>
         </article>
         <article class="metric-card">
-          <div class="metric-top">Cancellation amount</div>
+          <div class="metric-top">Cancellation magnitude</div>
           <strong class="metric-value">{{ formatGbp(data.metrics.cancellation_amount_gbp, 4) }}</strong>
-          <span class="metric-note">Magnitude · GBP</span>
+          <span class="metric-note">Absolute value · GBP</span>
         </article>
         <article class="metric-card">
-          <div class="metric-top">Signed cancellation amount</div>
+          <div class="metric-top">Signed cancellation total</div>
           <strong class="metric-value">{{ formatGbp(data.metrics.cancellation_signed_gbp, 4) }}</strong>
           <span class="metric-note">Sum of validated cancellation lines · GBP</span>
         </article>

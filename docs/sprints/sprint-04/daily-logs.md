@@ -67,3 +67,47 @@
   PB16 remains pending at 5 SP.
 - The 179-window bounded scope and all documented verification limitations
   remain unchanged. No PB16 work was started.
+
+## 2026-12-30 — PB16 final delivery preparation
+
+- Continued on `feature/pb16-final-delivery`, created from clean `main` after
+  PB15 acceptance. Reviewed the accepted DOC-01/DOC-07/DOC-10 V1.2 baseline,
+  DOC-02–DOC-06 and DOC-08–DOC-09 V1.1, all sprint acceptance and execution
+  records, PB15 test/performance evidence, release risks, and available actual
+  screenshots. No planning PDF, application behavior, schema, warehouse data,
+  or replay checkpoint was changed.
+- Prepared the academic report Markdown source and PDF, ten-slide editable
+  PowerPoint with notes and PDF, timing/script, live demonstration guide,
+  rehearsal checklist, final release checklist, and PB16 evidence. Report PDF
+  opened as 16 pages with extractable text. PPTX archive passed integrity
+  check, has ten slides and notes, and all ten rendered slides were reviewed.
+  Presentation PDF opened as ten visual pages; its raster format is recorded.
+- Initial attempt: PostgreSQL became healthy, but authentication failed with
+  the available shared read-only role. The recovery in the next entry
+  supersedes the connectivity status; the development warehouse remained
+  unchanged.
+- No actual team rehearsal, expanded-warehouse browser demonstration,
+  submission deadline, or Sprint 4 ceremony was verified. PB16 remains
+  pending Product Owner review at 5 SP; Sprint 4 remains 8/13 and overall
+  core acceptance 88/93. No commit or push was made.
+
+## 2026-12-30 — PB16 expanded demo recovery and final evidence checks
+
+- Provisioned a separate least-privilege `retailinsight_pb16_demo` role for
+  the PB16 profile. Kept the development warehouse and shared API role
+  unchanged; the secret remains in an ignored mode-0600 local environment
+  file.
+- Started the expanded gateway on loopback port 8089. Readiness returned
+  HTTP 200. Read-only SQL and all five analytics API routes reconciled against
+  the preserved 179-window warehouse, including DQ11-clear metrics and
+  product/date-filtered chart-to-KPI totals. No fact, migration or checkpoint
+  changed.
+- Browser verification and expanded-data screenshots remain pending because
+  the browser-control bridge could not attach to Chrome. Older screenshots
+  remain labelled as 6,500-fact development-warehouse evidence.
+- Corrected report numbering/title metadata/page breaks and presentation
+  slide 5 schema connectors and slide 8 performance target chart. Regenerated
+  and checked the report/deck exports; final exact results are in
+  [PB16 evidence](pb16-execution.md).
+- No team rehearsal, attendance, or presenter confirmation is claimed. PB16
+  remains pending Product Owner review; no commit or push was made.

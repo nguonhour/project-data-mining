@@ -37,6 +37,23 @@ read-only transactions. The API pool also requests read-only transactions.
 Credentials stay in the ignored local `.env`; never copy values into tracked
 files or logs.
 
+The bootstrap utility accepts `PB11_API_ENV_FILE` to target a separate ignored
+environment file. PB16 uses this option so the expanded demonstration
+credential is isolated from the original development API configuration:
+
+```bash
+PB11_POSTGRES_CONTAINER=retailinsight-pb16-demo-db-1 \
+PB11_API_ENV_FILE=infra/backend/.env.pb16-demo \
+PB11_API_DB_USER=retailinsight_pb16_demo \
+python3.12 infra/backend/bootstrap_reader.py
+docker compose -f infra/backend/compose.pb16-demo.yaml up --build -d
+```
+
+The database container must already be healthy and the configured local
+PostgreSQL owner credential must authenticate. The generated demo file is
+mode 0600 and ignored. The bootstrap applies the existing read-only role
+policy; it does not change the warehouse schema, facts, or checkpoint.
+
 Open the overview dashboard at <http://localhost:8088/> and the interactive
 API contract at <http://localhost:8088/docs>. The API base path is `/api/v1`;
 liveness is `/api/v1/health/live`, readiness is

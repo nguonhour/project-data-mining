@@ -1,0 +1,20 @@
+digraph RetailInsight {
+  graph [rankdir=TB, bgcolor="transparent", pad="0.25", nodesep="0.2", ranksep="0.28", fontname="Aptos", labelloc=t, label="RetailInsight implemented batch and analytics path", fontsize=20, fontcolor="#0B1F3A"];
+  node [shape=box, style="rounded,filled", color="#CBD5E1", penwidth=1.2, fillcolor="#F8FAFC", fontname="Aptos", fontsize=12, fontcolor="#0B1F3A", margin="0.18,0.12"];
+  edge [color="#0F8B8D", penwidth=1.8, arrowsize=0.8, fontname="Aptos", fontsize=10, fontcolor="#475569"];
+  source [label="UCI Online Retail II\nimmutable XLSX + manifest"];
+  staged [label="Canonical Parquet\n604 non-empty date partitions"];
+  airflow [label="Apache Airflow\nwindow selection, retries, lineage"];
+  spark [label="PySpark 4.0.3\ntransform + DQ report\nclean / quarantine"];
+  warehouse [label="PostgreSQL 18.7\ncontrol + stage + star schema\ntransactional publication"];
+  api [label="FastAPI\nread-only analytics contracts"];
+  ui [label="Nginx → Vue 3 + D3.js\nresponsive dashboard"];
+  source -> staged [label="PB03–PB04"];
+  staged -> airflow [label="historical partitions"];
+  airflow -> spark [label="batch + attempt"];
+  spark -> warehouse [label="PB08 publication"];
+  warehouse -> api [label="committed active snapshot"];
+  api -> ui [label="same-origin JSON"];
+  note [shape=note, fillcolor="#EAF7F6", color="#79C5BE", label="Verified release warehouse: 179/739 windows\nThe remaining 560 windows are deferred."];
+  warehouse -> note [style=dashed, arrowhead=none, color="#94A3B8"];
+}

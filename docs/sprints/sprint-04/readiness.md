@@ -76,8 +76,10 @@ Current execution evidence and the acceptance gate are recorded in the
 and [release checklist](release-readiness.md). PB15 is accepted for 8 SP
 under the approved bounded local-release scope. The Product Owner explicitly
 confirms that all five Team 15 members approved TN03/TN04 target values.
-Sprint 4 progress is 8/13 and overall core progress is 88/93. PB16 is pending
-at 5 SP.
+Sprint 4 progress is 8/13 and overall core progress is 88/93. PB16 materials
+are prepared for Product Owner review and remain pending at 5 SP. The live
+expanded-warehouse UI requires a valid local read-only credential; see
+[PB16 execution](pb16-execution.md). Rehearsal remains pending.
 
 The subsequent [final verification](final-release-verification.md) completed
 179 isolated historical windows and passed the TN07 fresh checkout on the

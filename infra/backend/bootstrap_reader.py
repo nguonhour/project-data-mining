@@ -12,9 +12,18 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ENV_FILE = ROOT / "infra" / "backend" / ".env"
+ENV_FILE = Path(
+    os.environ.get(
+        "PB11_API_ENV_FILE",
+        str(ROOT / "infra" / "backend" / ".env"),
+    )
+)
+if not ENV_FILE.is_absolute():
+    ENV_FILE = ROOT / ENV_FILE
 CONTAINER = os.environ.get("PB11_POSTGRES_CONTAINER", "retailinsight-pb08-db-1")
 PASSWORD_RE = re.compile(r"[A-Za-z0-9_-]{32,128}\Z")
+ROLE_RE = re.compile(r"[a-z_][a-z0-9_]{0,62}\Z")
+API_DB_ROLE = os.environ.get("PB11_API_DB_USER", "retailinsight_api")
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -29,13 +38,13 @@ def read_env(path: Path) -> dict[str, str]:
     return values
 
 
-def write_env(path: Path, password: str) -> None:
+def write_env(path: Path, password: str, role: str) -> None:
     content = "\n".join(
         [
             "DB_HOST=db",
             "DB_PORT=5432",
             "DB_NAME=retailinsight",
-            "DB_USER=retailinsight_api",
+            f"DB_USER={role}",
             f"DB_PASSWORD={password}",
             "DB_POOL_MIN_SIZE=1",
             "DB_POOL_MAX_SIZE=5",
@@ -51,25 +60,25 @@ def write_env(path: Path, password: str) -> None:
     os.chmod(path, 0o600)
 
 
-def provision_role(password: str) -> None:
+def provision_role(password: str, role: str) -> None:
     # token_urlsafe uses only characters safe for this psql variable literal.
     sql = f"""\\set api_password '{password}'
 SELECT set_config('retailinsight.api_password', :'api_password', false) AS private_value \\gset
 DO $pb11$
 BEGIN
-  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'retailinsight_api') THEN
-    EXECUTE format('ALTER ROLE retailinsight_api WITH LOGIN PASSWORD %L', current_setting('retailinsight.api_password'));
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname = '{role}') THEN
+    EXECUTE format('ALTER ROLE {role} WITH LOGIN PASSWORD %L', current_setting('retailinsight.api_password'));
   ELSE
-    EXECUTE format('CREATE ROLE retailinsight_api WITH LOGIN PASSWORD %L', current_setting('retailinsight.api_password'));
+    EXECUTE format('CREATE ROLE {role} WITH LOGIN PASSWORD %L', current_setting('retailinsight.api_password'));
   END IF;
-  EXECUTE 'ALTER ROLE retailinsight_api NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
-  EXECUTE 'ALTER ROLE retailinsight_api SET default_transaction_read_only = on';
+  EXECUTE 'ALTER ROLE {role} NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  EXECUTE 'ALTER ROLE {role} SET default_transaction_read_only = on';
 END
 $pb11$;
-GRANT CONNECT ON DATABASE retailinsight TO retailinsight_api;
-GRANT USAGE ON SCHEMA retail_dw, retail_control TO retailinsight_api;
-GRANT SELECT ON retail_dw.v_active_transactions, retail_dw.v_active_sales, retail_dw.v_daily_sales TO retailinsight_api;
-GRANT SELECT ON retail_control.source_snapshot, retail_control.etl_batch, retail_control.etl_attempt TO retailinsight_api;
+GRANT CONNECT ON DATABASE retailinsight TO {role};
+GRANT USAGE ON SCHEMA retail_dw, retail_control TO {role};
+GRANT SELECT ON retail_dw.v_active_transactions, retail_dw.v_active_sales, retail_dw.v_daily_sales TO {role};
+GRANT SELECT ON retail_control.source_snapshot, retail_control.etl_batch, retail_control.etl_attempt TO {role};
 """
     command = [
         "docker", "exec", "-i", CONTAINER, "sh", "-ec",
@@ -83,14 +92,17 @@ GRANT SELECT ON retail_control.source_snapshot, retail_control.etl_batch, retail
 
 
 def main() -> int:
+    if not ROLE_RE.fullmatch(API_DB_ROLE):
+        print("API database role name is invalid.", file=sys.stderr)
+        return 2
     values = read_env(ENV_FILE)
     password = values.get("DB_PASSWORD") or secrets.token_urlsafe(36)
     if not PASSWORD_RE.fullmatch(password):
         print("Existing API password has an unsupported format; remove the ignored local .env and rerun.", file=sys.stderr)
         return 2
-    write_env(ENV_FILE, password)
+    write_env(ENV_FILE, password, API_DB_ROLE)
     try:
-        provision_role(password)
+        provision_role(password, API_DB_ROLE)
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
         return 1

@@ -1,0 +1,12 @@
+digraph StarSchema {
+  graph [rankdir=LR, bgcolor="transparent", pad="0.25", nodesep="0.45", ranksep="0.7", fontname="Aptos", labelloc=t, label="Approved transaction-line star schema", fontsize=20, fontcolor="#0B1F3A"];
+  node [shape=record, style="filled", color="#CBD5E1", penwidth=1.2, fillcolor="#F8FAFC", fontname="Aptos", fontsize=11, fontcolor="#0B1F3A", margin="0.12,0.08"];
+  edge [color="#0F8B8D", penwidth=1.5, arrowsize=0.7];
+  fact [label="{retail_dw.fact_sales|Grain: one accepted source line\lKeys: date, product, customer, country\lLineage: snapshot, batch, attempt, row_id\lMeasures: quantity, unit_price\lGenerated: sales_amount numeric(28,4)\lClass: sale / cancellation / adjustment / free_zero\l}", fillcolor="#E8F5F3", color="#0F8B8D"];
+  date [label="{dim_date|date_key PK\lfull_date\lcalendar attributes\l}"];
+  product [label="{dim_product|product_key PK\lstock_code\ldescription\l}"];
+  customer [label="{dim_customer|customer_key PK\lcustomer_id\lunknown key 0\l}"];
+  country [label="{dim_country|country_key PK\lcountry_name\lunknown key 0\l}"];
+  date -> fact; product -> fact; customer -> fact; country -> fact;
+  {rank=same; date; product; customer; country;}
+}
